@@ -1,8 +1,8 @@
 # Opchain review gates: build plan (revised)
 
-**Date:** 2026-11-27 · **Status:** DRAFT, awaiting owner decisions (see Open questions) · **Supersedes:** the seven-step draft of the same date
+**Date:** 2026-11-28 · **Status:** DRAFT, three questions open for the owner · **Supersedes:** the seven-step draft and the twelve-step revision of 2026-11-27
 
-Build it in twelve steps across four waves. Everything ships switched off, runs report-only first, and becomes blocking only after a go/no-go. The first draft scored about 51 of 100 against the rubric in the last section, mainly because neither gate named the mechanism that makes it hold. This revision names those mechanisms and adds the rollout the draft left out.
+Build it in fourteen steps across four waves; steps 6, 7, 12 and 13 are split into parts. The model gates ship switched off, run report-only first, and become blocking only after a go/no-go. The owner's code-owner approval of every PR blocks from step 0, and the plan's own PRs merge only once it does. Scores are under Rubric and scores.
 
 ## Dan's guide in brief
 
@@ -21,15 +21,19 @@ Checked against `ainatx/opchain` main at `aabf0d30`. These findings shape the st
 
 **The gates need a mechanism the first draft did not name**
 
-- **A committed verdict file proves nothing by itself.** The evidence reader checks producer, candidate, policy and verdict only (`release-evidence.mjs:99-113`). Nothing records who wrote a file, which model wrote the change, or which model reviewed it. The draft's test "a hand-written local PASS fails CI" needs a signature.
-- **This repo's PR checks are judged by the PR's own code.** `ci.yml` runs the head's copy of the verifier, policy and reader (`.github/workflows/ci.yml:46-47`, `:59`), and a `pull_request` workflow runs the PR's copy of the workflow file. A PR can remove a check for itself. Consumer CI differs: it runs the base branch's vendored runtime.
-- **The laptop deploy reads committed files only** (`scripts/deploy.mjs:603`). A verdict that exists only as a GitHub check run is invisible to it.
+- **A committed verdict file proves nothing by itself.** The evidence reader checks producer, candidate, policy and verdict only (`release-evidence.mjs:99-113`). Nothing records who wrote a file, which model wrote the change, or which model reviewed it.
+- **This repo's PR checks are judged by the PR's own code.** `ci.yml` runs the head's copy of the verifier, policy and reader (`.github/workflows/ci.yml:46-47`, `:59`), and a `pull_request` workflow runs the PR's copy of the workflow file. Consumer CI differs: it runs the base branch's vendored runtime.
+- **The laptop deploy reads committed files only** (`scripts/deploy.mjs:603`). A verdict that exists only as a GitHub check run is invisible to it. The wrapper reads `/api/health` only after deploying (`verifyLiveVersion`, fetch at `:361`, called at `:632`), and the reader's CLI takes no deploy target (`release-evidence.mjs:405-421`). The served version is a short SHA, or any string when `OPCHAIN_VERSION` is set (`build.mjs:7-9`). `npm run deploy:skip-build` (`package.json:12`) calls `wrangler deploy` with no wrapper at all.
+- **A deploy needs a verifier receipt made in the deploying clone, and it runs build scripts.** The deploy evidence call runs `verify-candidate enforce` (`release-evidence.mjs:392-396`), which reads receipts only from that clone's git directory (`scripts/lib/verification-receipt.cjs:349-352`). After the evidence check the wrapper runs `npm run prebuild`, 18 scripts with the site build among them (`scripts/deploy.mjs:625`, `package.json:43`), under whoever deploys.
 - **Nothing can refuse an edit.** `checkpoint.mjs` has no phase transitions to hook (`:1049-1155` are free-form field writes), and writing the checkpoint JSON directly is a documented path. The plugin's only PreToolUse hook matches Bash and blocks once (`plugins/opchain/hooks/hooks.json:25-36`). The boundaries that hold today are the commit verifier, the pre-push guard, PR CI and the deploy wrapper.
-- **Skill text does not enforce.** The 2026-10-08 audit measured 0 of 229 PRs entering oc-git-ops in the deftwright consumer repo and found that only commit and CI checks changed behaviour. A skill rewrite documents a gate; it is not the gate.
+- **The commit verifier returns early on a reused receipt** (`scripts/verify-candidate.mjs:1455-1497`), before any check runs. A new check has to sit ahead of that. It returns earlier still for a repository that is not enrolled (`:1429-1432`) and for `OPCHAIN_BYPASS=1` at the commit boundary (`:1437-1447`).
+- **Skill text does not enforce.** The 2026-10-08 audit measured 0 of 229 PRs entering oc-git-ops in the deftwright consumer repo and found that only commit and CI checks changed behaviour.
+- **Agents hold the owner's admin token.** `gh auth status` on this laptop lists `ainatx` (admin) and `asfbay-bit` (write) in the keyring, both with `repo` and `workflow` scope. The admin token can approve an environment deployment, edit an environment and edit the ruleset. The `production` environment allows administrators to bypass its rules and does not prevent self-review.
+- **Existing secrets are repository-level, and two publish workflows run from any ref.** No job declares an `environment:`, so `MIRROR_TOKEN` (`mirror-public.yml:116`, `publish-mcp-registry.yml:139`) and the Cloudflare token and account id (`canary.yml:49-50`, `deploy-lag.yml:44-45`) reach any workflow a write collaborator pushes on a branch. Those three are the only secrets set; `lighthouse.yml:45` names an `LHCI_GITHUB_APP_TOKEN` that does not exist. `mirror-public.yml:18` and `publish-mcp-registry.yml:20` accept `workflow_dispatch` with no ref check, and the mirror job force-pushes the tree of whatever ref it ran on.
 
 **Today's plans and contracts would fail the new lint**
 
-- No tracked `sprint-plan.md` has frontmatter, and the skill's sprint-plan and contract templates (`SKILL.md:387-408`, `:463-479`) have no Proof, Rollback, Depends on or Touches fields. None of the tracked `contract.md` files has fail-first wording.
+- No tracked `sprint-plan.md` has frontmatter, and the skill's sprint-plan and contract templates (`SKILL.md:387-408`, `:463-479`) have no Proof, Rollback or Touches fields, and only a free-text `### Dependencies` section (`:403-404`) where the guide wants `Depends on`. None of the tracked `contract.md` files has fail-first wording.
 - The oc- pipeline cites `### AC-n.m` blocks (`SKILL.md:618-623`) but nothing in it writes them; the format is defined only in the withheld ow- catalog.
 - This repo has no root `spec/`, `sprints/sprint-plan.md` or `templates/` directory. Its own plans sit at paths like `sprints/release-2.1/sprint-plan.md`.
 
@@ -37,128 +41,176 @@ Checked against `ainatx/opchain` main at `aabf0d30`. These findings shape the st
 
 - `codex` is not on PATH (only an alpha build inside ChatGPT.app, signed in with a ChatGPT login) and `devin` is not installed. The repo has no model key in Actions secrets. A ChatGPT login cannot be used in CI.
 - With Codex as the only route, a GPT-authored PR has no permitted reviewer. Codex is used on this repo (a `codex/` branch has merged) and heavily in consumer repos.
-- About a third of recent commits on main carry no `Co-Authored-By` trailer, so the author's model family is often unknown.
+- The author's model family is often unknown. Of the last 300 first-parent commits on main, 102 carry no `Co-Authored-By` trailer and 28 more carry only human or bot trailers. Of the last 100, 57 carry none. Squash commits drop PR trailers (next bullet), so the share of unknown PR ranges is not measured yet.
+- Squash commits on main do not keep the PR commits' trailers (`946107f6` has none; `aabf0d30` has a human and a model). Author families cannot be recomputed at deploy.
 - The laptop's Codex config runs with full access and loads the Opchain plugin and its hooks. A fresh-context review needs `--ignore-user-config`, `--ephemeral` and `--ignore-rules`.
 
 **The evidence pipeline has rules the gate must fit**
 
 - This repo has no `opchain-evidence.yml`. Its PR evidence step is in `ci.yml:48-59`. The template under `plugins/opchain/templates/` is for consumer repos.
-- The ruleset on main requires four named jobs with strict up-to-date, zero approvals and no code-owner review. A new job is not a merge requirement until the owner adds it. Strict mode means every sibling merge forces a rebase.
-- The same ruleset requires linear history and allows squash and rebase merges. Merge commits cannot land, and multi-commit landings can: v2.1.1 landed as two commits.
-- The evidence step is skipped for Dependabot-authored PRs in both workflows (`ci.yml:55`, template `:101`). The repo is public, so fork and Dependabot PRs get no secrets under the `pull_request` trigger.
-- Checkpoint-only evidence PRs (for example `084b5826`) have an empty diff once `.checkpoints/` is excluded. A gate that refuses empty diffs would block them.
-- The handoff store exists only for policies listed in `REQUIRED.pr` (`release-evidence.mjs:52`), and `prune-handoffs` at release deletes store files not bound to the release candidate. Adding a policy to `REQUIRED.pr` applies it at once to the PR that adds it and to every open PR, and breaks pinned tests.
-- The guide's pinned diff uses `--full-index`, so its hash changes whenever main touched any file the PR touches, even when the change itself is identical. Hot files here (bundle copies, runtime lists, `package.json`) are touched by most PRs.
+- The ruleset on main requires four named jobs with strict up-to-date, zero approvals, no code-owner review and no bypass actors, and it dismisses approvals on push. Its pull-request rule also sets `require_extra_approval_for_unattributed_changes` and `required_review_thread_resolution` to true and `require_last_push_approval` to false; what the first demands once approvals are non-zero is not known. Its required checks accept any source. A new job is not a merge requirement until the owner adds it.
+- `.github/CODEOWNERS` already exists and gives every path to two accounts (`:4` is `* @ainatx @asfbay-bit`; `/scripts/` and `/.github/` at `:16-17`). The repo is owned by a user account. Its collaborators are `ainatx` (admin) and `asfbay-bit` and `a-atx` (write); `asfbay-bit` is the owner's second account (`docs/governance/GOVERNANCE.md:32`), and `a-atx` is the account the repository was transferred to before v1.9 (`.github/workflows/publish-mcp-registry.yml:5`); where its credentials sit today is not recorded. Repo rules require a human git author, a human sign-off and a human merge (`CONTRIBUTING.md:32-44`, `skills/oc-git-ops/SKILL.md:502-504`). That rule is prose: no workflow checks it, and with zero required approvals any write collaborator can merge a green PR.
+- The same ruleset requires linear history and allows squash and rebase merges. Merge commits cannot land on main, and a rebase merge can land several commits at once.
+- The evidence step is skipped for Dependabot-authored PRs in both workflows (`ci.yml:55`, template `:101`). The repo is public, so fork and Dependabot PRs get no secrets under the `pull_request` trigger. Dependabot bumps workflow files weekly (`.github/dependabot.yml:69-72`).
+- `pull_request_target` has three GitHub rules that matter here. Since 2025-12-08 it always takes the workflow file from the default branch, whatever the PR's base (changelog, 2025-11-07). From 2026-12-02 it is blocked by default in every public repository unless an Actions event policy allows it; the policy can name one workflow file, and private and internal repositories are not affected (changelog, 2026-11-02). And `actions/checkout` v7 refuses a fork PR's head or merge ref under this trigger and under `workflow_run` (changelog, 2026-06-18), so the verifier checks out main and fetches the PR head with `git fetch` in a run step.
+- Checkpoint-only evidence PRs (for example `084b5826`) have an empty diff once `.checkpoints/` is excluded. The commit verifier already reuses a receipt for a checkpoint-only change (`scripts/verify-candidate.mjs:991-999`).
+- The handoff store exists only for policies listed in `REQUIRED.pr` (`release-evidence.mjs:52`), and `prune-handoffs` at release deletes store files not bound to the release candidate. Adding a policy to `REQUIRED.pr` applies it at once to every open PR and breaks pinned tests.
+- The guide's pinned diff uses `--full-index`, so its hash changes whenever main touched any file the PR touches. Bundle copies, runtime lists and `package.json` were touched by 18 of the last 96 non-checkpoint commits on main. A bundled file appears in a diff once per copy (`release-evidence.mjs` has 12 tracked copies), and the consolidated dependency bump `946107f6` is an 11.3 MB diff. One tracked file is a built bundle that executes: `scripts/runtime/prompt-engine.mjs`, a 509 KB esbuild output (`scripts/build-runtime.mjs:22-42`) tracked at 11 paths. Four commits on main have changed it: three dependency consolidations and the v2.0.0 release.
+- `.opchain/` already holds `hardening.yaml`, `pm.yaml` and `qa.yaml`, which have nothing to do with these gates.
 
 **Shipping is more than a manifest entry**
 
-- A new script reaches users through up to three lists, each a different hop: `scripts/runtime-manifest.json` (skill bundles), `RUNTIME` in `scripts/sync-plugin-skills.mjs:26-30` (plugin), and `RUNTIME_SOURCES` / `VENDORED_FILES` in `scripts/install-git-drivers.mjs` (the commit hook's runtime and consumer CI). Edits to bundled files need `npm run sync-bundles` then `npm run sync-plugin-skills`.
-- The commit hook runs a copy of the verifier from the shared git directory, built from `RUNTIME_SOURCES` only. Anything the verifier imports must be in that list.
-- Consumer repos get a new gate only after a release, a plugin update, `/oc-enroll --ci --force` and a merge to their base branch. Their deploy template has no evidence check at all.
+- A new script reaches users through up to four lists, each a different hop: `scripts/runtime-manifest.json` (skill bundles), `RUNTIME` in `scripts/sync-plugin-skills.mjs:26-30` (plugin), and `RUNTIME_SOURCES` / `VENDORED_FILES` in `scripts/install-git-drivers.mjs` (the commit hook's runtime and consumer CI). Edits to bundled files need `npm run sync-bundles` then `npm run sync-plugin-skills`.
+- The commit hook runs a copy of the verifier from the shared git directory, built from `RUNTIME_SOURCES` only (`scripts/install-git-drivers.mjs:336-341`): the verifier, the receipt library, the bypass recorder and the installer. The reader is not in it. Anything the verifier imports must be in that list. Every `npm install` or `npm ci` in any worktree rewrites that copy from the worktree's own branch (`package.json:56`, `scripts/install-git-drivers.mjs:343`, `:1110`).
+- Consumer repos get a new gate only after a release, a plugin update, `/oc-enroll --ci --force` and a merge to their base branch. Their deploy template makes no evidence call, though it already reads the live version and checks ancestry (`plugins/opchain/templates/deploy.mjs:139-174`, `:276-283`).
 - The public mirror publishes `skills/` and `plugins/` at every merge to main, so skill text must not cite a script before that script ships.
-- The commit gate runs `npm test` under a 600-second per-check ceiling (`.bugcheck.json:51`). New tests must be fast and offline.
+- The commit gate runs `npm test` under a 600-second per-check ceiling, the verifier's maximum (`.bugcheck.json:51`, `scripts/verify-candidate.mjs:561`). The suite was at 539 seconds of file time across three workers (`vitest.config.js:12-14`).
 
 **The verdict bug is real but latent**
 
-- The binder drops any earlier verdict for the same candidate whatever its policy (`scripts/checkpoint.mjs:1357`), and the lookup fails when two match. Both were reproduced. It has never fired here: all 26 code-auditor verdicts are `pre-deploy-code-audit-v1`. The key is the candidate (the tree minus `.checkpoints/`), not the commit.
+- The binder drops any earlier verdict for the same candidate whatever its policy (`scripts/checkpoint.mjs:1357`), and the lookup fails when two match. Both were reproduced. It has never fired here: all 26 code-auditor verdicts are `pre-deploy-code-audit-v1`.
 - The code gate does not depend on this fix. It is still worth fixing first as its own change.
 
-Not verified: the Devin flags `--process-model` and `ACP_BACKEND` (absent from Devin's reference), the exact shape of Codex's "model rerouted" signal and whether Codex reports the served model, how `codex exec --sandbox read-only` behaves on GitHub runners, and API prices.
+Not verified: the Devin flags `--process-model` and `ACP_BACKEND` (they stay unverified with the deferred route), the exact shape of Codex's "model rerouted" signal and whether Codex reports the served model, how each CLI's read-only sandbox behaves on GitHub runners and whether it blocks outbound network, whether another job, PR or token can satisfy a required check by name, whether a collaborator can write an environment secret on a user-owned repository (GitHub's pages disagree), how long a run's annotations stay readable, who GitHub records as author of a squash of a machine-opened PR, whether CODEOWNERS accepts a pattern for a file that does not exist yet, whether a cancelled run still reaches a later job, whether a deleted run leaves a gap in a workflow's run numbers, whether the owner of a user-owned repository can create an Actions event policy, whether a push by `ainatx` to a PR branch stops his approval counting, and API prices. Two things GitHub documents are taken as given: a collaborator cannot use a fine-grained token on someone else's repository, and anyone with write access can delete a workflow run. Steps 0, 4, 6b and 6c settle these with named probes, and step 5 prices a review.
 
 ## Design decisions
 
-These are the defaults the steps assume. Each one that is the owner's call is repeated under Open questions.
+### Trust roots: who can do what
+
+1. **Agents work from a machine account.** It is a write collaborator with no admin rights and no line in CODEOWNERS. It uses a classic token, because a collaborator cannot use a fine-grained one, so the split rests on its write role. Agent sessions run under a second macOS user that holds its token and nothing of the owner's (step 0; the alternative is the first open question). Connectors and app authorisations on a Claude or ChatGPT account follow the login, not the macOS user, so step 0 removes those too. Only the owner's account (`ainatx`) can approve a waiver, edit an environment, the ruleset or an Actions policy, or give a code-owner review. The owner does those on GitHub mobile or in a browser under his own macOS user, never through a command a session runs. From that user he also merges and signs and pushes release tags (`scripts/check-release-tag.mjs:272` verifies the signature), and he runs no repository code there: he pushes from a clone made after the split that was never `npm install`ed and has `core.hooksPath` set to an empty directory, because an enrolled clone's pre-push hook runs code from its git directory (`scripts/install-git-drivers.mjs:218`). `npm run deploy` runs from a third, deploy-only user, because the wrapper runs build scripts that are not gate paths. Step 0 probes on this repo what the machine token can and cannot do.
+2. **Owner approval on every PR, code-owner review on gate paths.** Step 0 raises the ruleset's required approvals from zero to one and rewrites `.github/CODEOWNERS` so that a `*` line and the gate paths below are owned by `@ainatx` alone, with code-owner review required. GitHub does not count an author's approval of his own PR, and counts one from any other write collaborator, so one required approval alone would let the machine account approve a Dependabot PR or one opened as `asfbay-bit`. The `*` line makes the owner's approval the only one that satisfies any PR. Step 0 also requires approval of the most recent push and removes `a-atx` as a collaborator. No approval by the machine account satisfies a PR, the token of `asfbay-bit` stays out of the agent user's reach, and the owner never opens a PR as `ainatx`: sessions open them, and when the machine account is unavailable he opens one as `asfbay-bit` from his own user. He does not push to a PR branch as `ainatx` either (no Update branch button, suggested-change commit or web edit), because GitHub may then stop counting his approval of that push; a session updates the branch, and step 0 probes it. Nothing merges without the owner's approval of its final head, and a change to the gate's own files cannot merge on a model's word.
+3. **Environments.** Three for the gates, each limited to the selected branch `main` with administrator bypass off: `review` (model keys), `sign` (signing key) and `waiver` (waiver key, owner as required reviewer, self-review prevented). Two for the secrets that exist today: step 0 moves `MIRROR_TOKEN` into `publish` (branch `main` and tags `v*`) and the Cloudflare token and account id into `monitor` (`main` only), deletes the repository-level copies, and adds `environment:` to the four workflows that use them. A branch workflow, or a dispatch on a branch, then gets no secret. No secret stays at repository level. If an `LHCI_GITHUB_APP_TOKEN` is ever added for `lighthouse.yml:45`, a branch workflow will be able to read it. One more, for a GitHub App key, is added only if step 0 calls for the App. This repo's `production` environment already uses the branch rule.
+4. **Trust file.** `.opchain/review-trust.json` on the default branch holds the mode per stage (`off`, `report`, `require`), public keys, allowed reviewer models per family, with a minimum effort where the route reports one and the `model_evidence` values accepted per route (step 6a ships the list in Decisions taken), the gate-path list, and the co-author names that count as human or bot. No file on the default branch means off. A file that is unparseable, names an unknown mode, or says `require` with no keys is a failure, not off. "Default branch" is never the PR's own base ref. One function in `review-trust.cjs` resolves it: in CI the workflow passes the repository's default branch name; locally it is the reader's base list (`release-evidence.mjs:23`: `origin/main`, `origin/HEAD`, then local `main` as a last resort). The report names the ref used.
 
 ### Code gate: a CI-signed verdict, verified by a workflow the PR cannot edit
 
-1. **Signer.** A workflow defined on main, started by `workflow_dispatch` when the PR is ready, with two jobs on separate runners:
-   - `review` runs the other-family reviewer. Its environment holds only the model key. It reads the PR as data: no `npm ci`, no PR scripts.
-   - `sign` recomputes the change hash and author families itself, takes only the verdict and findings from `review`, and signs with an Ed25519 key. Its environment holds only the signing key.
-   - Both environments allow the selected branch `main` only. A dispatch from a PR branch fails before any step runs. This repo's `production` environment already uses that rule.
-   - The dispatch inputs are the PR number and a full head SHA. Both jobs use that SHA and one merge base resolved up front. `review` outputs the hash of the exact diff file it gave the reviewer, and `sign` refuses unless its own hash matches, so a push during the review cannot change what gets signed.
-2. **Binding.** The verdict is bound to `projected_diff_sha256`, the hash of the guide's pinned diff. It survives a rebase only when main touched none of the PR's files; otherwise a new review is needed. Receipts also record `git patch-id --verbatim`, which is stable across those rebases, and the go/no-go decides whether a patch-id match is enough.
-3. **Storage.** The signed verdict is uploaded as a run artifact. The author's session fetches it with `gh run download` through a new binder verb that verifies the signature before writing `.checkpoints/reviews/signed/<change-hash>/<kind>-<family>.json`. The reader collects every file for the hash it recomputed, so two family verdicts and a waiver can sit side by side and a reused branch name overwrites nothing. CI never pushes. This path is outside the handoff store, so it needs no `REQUIRED` row and release pruning leaves it alone.
-4. **Verifier.** A second workflow defined on main, triggered by `pull_request_target`, holds no secrets and runs no PR code. It runs main's copy of the reader against the PR head's tree as data. The trust file, mode and allowed models always come from the default branch, whatever branch the PR targets, so one head SHA gets one answer. The owner adds its job name to the ruleset when the gate goes blocking. This is the guide's protected CI job, and it also runs for fork and Dependabot PRs.
-5. **Trust file.** `.opchain/review-trust.json` on the base branch holds the mode per stage (`off`, `report`, `require`), the public keys, and the allowed reviewer models with a minimum effort per family. No file on the base means off, so consumers, the mirror and today's pinned tests see no change. A file that is unparseable, names an unknown mode, or says `require` with no keys is a failure, not off.
-6. **Author family.** Read per commit from `Co-Authored-By` trailers on the reviewed range. When every commit names a recognised model and all name one family, Claude goes to Codex and GPT goes to Claude. Any commit with no trailer, a human-only trailer or an unrecognised model makes the whole range unknown. Unknown and mixed ranges get both families, and both signed verdicts are required. A dispatch input can never set the family.
-7. **Deploy.** The reader walks first-parent commits from the last deployed SHA in `.github/monitoring/release-baseline.json` to HEAD. Each non-empty change needs a signed PASS or an approved waiver in the tree. Checkpoint-only commits count as nothing to review. When one commit matches no verdict, the walk tries the run of consecutive commits ending there and accepts a verdict whose hash equals the diff across the run; that covers rebase and fast-forward landings. A floor that is not an ancestor of HEAD is a failure. On an off-main staging preview, the branch's own commits are one change matched against the PR's verdict.
-8. **Waiver.** A separate job in a third environment that has the owner as required reviewer and its own key. A waiver is bound to one change hash and records who dispatched it. The reader prints every waiver at PR stage and at deploy.
-9. **Repeat reviews.** Attempts are counted per PR across hashes, including cancelled and failed runs, because one added blank line gives a new hash. The signer signs non-PASS verdicts too and puts every earlier verdict in the payload. In `require` mode the reader fails a PASS that follows three non-PASS reviews on the PR unless a waiver covers it, and prints the history at PR stage and at deploy.
-10. **Gate paths.** The trust file lists the paths that make up the gate, with a floor fixed in main's reader: `.github/workflows/**`, `.opchain/**`, `.github/monitoring/release-baseline.json`, the reader, the binder, the commit verifier, `scripts/deploy.mjs`, `scripts/install-git-drivers.mjs`, and their bundled copies. The reader recomputes which of them a change touches from the diff, not from the payload, and in `require` mode refuses such a change without a waiver.
+1. **Signer.** A workflow defined on main, started by `workflow_dispatch` when the PR is ready, with jobs on separate runners:
+   - `review` runs each reviewer family the change requires (item 5), worked out by main's code, in the `review` environment. It reads the PR as data: no `npm ci`, no PR scripts. The parent process parses the verdict from captured output after the reviewer exits, so nothing the reviewer runs can write the job's result.
+   - `sign` runs in the `sign` environment with no reviewer CLI and no PR working tree: it fetches the PR's objects and reads them with main's code. It recomputes the change hash, author families and gate paths itself. From `review` it takes the verdict, the findings digest and the runner receipt (model, model evidence, route, effort, CLI version), and it refuses a receipt whose model, evidence or effort is off the trust list. It runs whenever `review` left a receipt, and signs INCOMPLETE when the reviewer crashed or was unverified. It refuses when `github.run_attempt` is above 1, so re-running a run signs nothing.
+   - Inputs for a PR are its number and a full head SHA. The signer refuses unless that SHA is the current head of that open PR. Both jobs use that SHA and one merge base resolved up front. The ticket is a pure function of that head, that merge base and main's code. `review` outputs the sha256 of the canonical diff and of the ticket it gave the reviewer. `sign` rebuilds both from the PR's objects and refuses on either mismatch, and the not-inlined list in the payload is its own.
+   - A landed mode takes one commit, or a first and a last commit, and reviews `<first>^1..<last>`. The signer refuses a SHA that is not a first-parent commit of the default branch. It is the repair route for an unreviewed commit, the way to replay merged PRs, and the fix-forward route: a signed PASS over a run covers every commit in it, including one that holds a signed FAIL.
+   - Dispatches are serialised by a `concurrency` group per PR or landed range (per stage and subject in plan mode) that never cancels a run in progress. A dispatch for a hash and family that already has a signed PASS or FAIL returns that verdict and does not roll the reviewer again, as long as the author families it recomputes equal that payload's. When they differ (a trailer was corrected on an unchanged diff), the reviewer runs again and the run counts under item 9. After a signed INCOMPLETE, or when an artifact expired before it was committed, the reviewer runs again within item 9's cap, and the earlier run is listed in the payload.
+2. **Binding.** The verdict is bound to `projected_diff_sha256`, the hash of the guide's pinned diff. It survives a rebase only when main touched none of the PR's files. Receipts also record `git patch-id --verbatim`, which is stable when main's edits fall outside the change and its three context lines. The go/no-go decides whether a patch-id match is enough.
+3. **Storage.** The signed verdict is uploaded as a run artifact. The author's session fetches it with `gh run download` through a new binder verb, built as an entry of the reader, that verifies the signature before writing `.checkpoints/reviews/signed/<change-hash>/<kind>-<family>.json`. The reader collects every file for the hash it recomputed. CI never pushes. The path is outside the handoff store, so it needs no `REQUIRED` row and release pruning leaves it alone.
+4. **Verifier.** A second workflow defined on main, triggered by `pull_request_target`, holds no secrets and runs no PR code. GitHub takes that trigger's workflow file from the default branch whatever the PR's base, so no branch runs its own copy. It runs main's copy of the reader against the PR head's tree as data, for every PR into the default branch, fork and Dependabot PRs included, and it also runs on `edited`, so a PR retargeted to main gets its run. GitHub blocks the trigger by default from 2026-12-02; step 0 adds an Actions event policy that allows it for this one workflow file, after probing that a user-owned repository can hold one. The owner adds its job to the ruleset when the gate goes blocking. A verifier result is only as new as its run: strict up-to-date in the ruleset is what forces every open PR onto a new run after the trust file changes, so the gate depends on that setting. This is the guide's protected CI job. Required checks accept any source today, so step 0 probes four ways to forge the check by name, in both completion orders, and a retargeted PR. The fallbacks are pinning the check's source and, if the probe or the policy rules the trigger out, a `workflow_run` reporter: a job defined on main that runs main's reader itself against the PR head, never relays the triggering run's conclusion, and posts its result through a GitHub App.
+5. **Author family.** `sign` reads it per commit from `Co-Authored-By` trailers on the non-merge commits of the reviewed range, skipping commits with an empty change. A merge commit counts, by its own trailers, only when its remerge diff is non-empty (a conflict resolution or an edit made in the merge). A trailer is recognised by family prefix held in main's code (`Claude` is claude; `Codex` and `GPT` are gpt). A commit's family is the set of recognised model trailers on it. A co-author name on the trust file's human-and-bot list is ignored. Any other name beside a model trailer (`Devin`, for one) makes the commit unknown, and so does having no model trailer. One unknown commit makes the range unknown. Required reviewers follow: a single-family range needs a signed PASS from the other family, and an unknown or mixed range needs one from each. A verdict from a family that is not required counts for nothing. A dispatch input can never set the family. At PR stage the reader recomputes the families and fails when they differ from the signed payload. At deploy it takes them from the payload, because squash commits lose the trailers.
+6. **Gate paths.** The list is the import closure of the scripts the signer and verifier workflows run, the reader, the commit verifier and `scripts/deploy.mjs`, plus `.github/workflows/**`, `.github/scripts/**` (one file today, the monitor script that runs on main with the Cloudflare token), `.github/CODEOWNERS`, `.opchain/review-trust.json`, `.opchain/plan-gate.json`, `.opchain/runtime/**`, `package.json`, `.bugcheck.json`, `wrangler.jsonc`, `scripts/build-runtime.mjs` and the reviewer brief (`scripts/lib/review-brief.md`), with their bundled copies. A test computes the closure and fails when a file in it is missing from the list, matches no CODEOWNERS rule, or matches a rule that names any account but the owner's. The floor is fixed in main's code, so a trust file that lists fewer paths still enforces it. The author's local tools (`gate-final.mjs`, `check-plan-gate.mjs`, and `lint-plan.mjs` unless a workflow runs it) are not on the list, because nothing they write counts unsigned. The reader works out from the diff, not the payload, whether a change touches the list. A change that does needs both families' verdicts whatever its trailers say, and the ruleset adds the owner's code-owner review.
+7. **Deploy.** The reader walks first-parent commits from the floor to HEAD.
+   - The floor is the commit the target is serving. `scripts/deploy.mjs` gains a pre-deploy read of the target's `/api/health` version and passes it to the reader in `OPCHAIN_DEPLOY_FLOOR`, so the pinned call string is unchanged. The reader uses the value only when it resolves to exactly one commit that is an ancestor of HEAD. When it does not (unset, unreadable, not a SHA, ambiguous, unknown to this clone, or not an ancestor), staging falls back to `runtime.sha` in `.github/monitoring/release-baseline.json` when that block is present, else `release.sourceSha`, because previews are allowed there; that commit must be an ancestor of HEAD. Production does not fall back. The wrapper only leaves production serving the main commit it deployed, or rolls back (`scripts/deploy.mjs:356-373`, `:632-633`), so a served version that is not an ancestor of HEAD means a deploy the wrapper did not make. An unreachable or challenged read is retried and then reported as unreadable. Either way the deploy stops and says so, and the owner continues with `OPCHAIN_DEPLOY_FLOOR_OVERRIDE=<sha>`, which the report prints. A usable served version is still the Worker's own answer (`src/index.js:54`), and Worker source is not a gate path, so production's floor is the earlier of that commit and the baseline commit when the baseline commit is also an ancestor of HEAD. The report names the floor and its source.
+   - Each non-empty change needs a signed PASS, or an approved waiver, for its hash. A change that touches a gate path needs both families' PASS whether or not it has a waiver; break-glass (item 8) defers that and nothing else does. A commit that changes only `.checkpoints/` counts as nothing to review. Any change that adds or edits an entry under `.checkpoints/` other than a regular, non-executable `.json`, `.md` or `.gitignore` file fails the reader at PR stage and in the walk; the fix is to move the file. So does a change that deletes a break-glass waiver. When one commit has no PASS, the walk tries the runs of consecutive commits that contain it and accepts a verdict whose hash equals the diff across a run. That covers rebase and fast-forward landings and the fix-forward route in item 1.
+   - Each commit is verified against the trust file at its first parent, and a run against the one at its first commit's first parent. A commit that adds a key, lowers a mode or shortens the gate-path list cannot use that change to pass itself. The follow-up verdicts of a break-glass commit are the one exception, for the allowed-model list only (item 8).
+   - On an off-main staging preview, the branch's own commits are one change matched against the PR's verdict.
+   - `deploy:skip-build` is routed through the wrapper.
+8. **Waiver.** A separate job in the `waiver` environment, signed with its own key. The machine account dispatches it and the owner approves it. Its inputs are a PR number and full head SHA, a landed commit, or a plan branch with its head SHA, stage and subject path; never a hash or digest. A first job with no environment recomputes the hash or digest on main's code and writes it, the changed paths, the gate paths touched and the reason to the job summary, which the owner reads before approving. The `waiver` job signs only that value and refuses when the head has moved since the dispatch. A waiver is bound to one change hash or stage digest and one PR, commit or plan subject, records who dispatched it and who approved it, and never replaces the both-family review of a gate-path change. The reader prints every waiver at PR stage and at deploy. **Break-glass** is a second waiver kind, for when the gate cannot review its own repair: a reviewer model is retired, a provider is out, or the signer or reader is broken. Dispatched with a written reason and approved by the owner, it lets one gate-path change merge without both verdicts. It defers that review and does not replace it. At every deploy, wherever the floor is, the reader checks each break-glass waiver in HEAD's tree and fails when one was signed more than 14 days ago and both families' landed verdicts, for its commit or a run that contains it, are not in the tree. Those verdicts take the allowed-model list from the commit's own trust file, so a commit that replaces a retired model can be reviewed by the new one. Keys, modes and the gate-path list still come from its first parent.
+9. **Repeat reviews.** The signer names each run after its PR, lists earlier runs by that name, and puts every earlier verdict with its hash in the signed payload. A signed INCOMPLETE, and a run that started `review` and left no signed result (cancelled, or failed before `sign`), each count as a non-PASS. After two of them for one hash and family a new dispatch needs a waiver. That is the guide's one retry; without it a reviewer's answer could be read from the live log, or steered to give no verdict, and rolled again. In `require` mode a PASS that follows five non-PASS reviews on the PR needs a waiver. The reader fails a verdict whose PR number is not the PR being verified, and prints the history at PR stage and at deploy. Plan verdicts follow the same rule, counted per stage and subject path: the signer names each plan run after them, and in `require` mode `decide()` refuses a GO that follows five signed NO-GOs unless a waiver for that digest is present.
 
-### Plan gate: digest-pinned approval records, checked where enforcement already holds
+### Plan gate: digest-pinned approvals, signed once, checked where enforcement already holds
 
-1. **Record.** A GO is one tracked file per stage and subject under `.checkpoints/plan-gate/`, shaped as a verdict whose candidate is the stage digest. Parallel lanes write their own contract records without touching the Master checkpoint.
-2. **Decision.** One pure function, `decide()`, runs offline with no model call in the commit verifier and in the verifier workflow above. It refuses when a change touches build paths and a governing stage has no GO for its current digest.
+1. **Rounds and the final GO.** Critic rounds run locally and unsigned, so iteration is cheap. When a stage reaches a local GO, one dispatch of the signer in plan mode runs main's lint for the stage and refuses on any finding, before a review is spent. It then recomputes the stage digest on main's code, runs the other-family critic and signs the verdict. An unchanged digest returns its first signed GO or NO-GO, and repeats are capped as in code gate item 9. Only a signed GO counts. It is stored beside the code verdicts at `.checkpoints/reviews/signed/<stage-digest>/plan-<family>.json`.
+2. **Decision.** One pure function, `decide()`, runs offline with no model call. It refuses when a change touches build paths and a governing stage has no signed GO for its current digest, or a governing file fails a lint rule that does not depend on the date (the stripped-part forms and the spec stub check among them). Date rules (`review_by`, `first_live_check`) run in the signer only. It runs in the commit verifier at the commit boundary, ahead of the receipt reuse, where the change is HEAD's tree against the staged tree, and in the verifier workflow through the reader's standalone entry, over the PR range.
 3. **Governance.** Read from the tree, not from a checkpoint phase:
    - Build paths are everything outside the plan roots, `.checkpoints/` and the docs paths listed in the config.
-   - A branch is governed when its tree holds a v2 plan or contract under a plan root that is not on the legacy list, unless its status is retired, superseded or reference. Governance is by branch, not by the contract's Touches line, so an author cannot narrow it. Each governing contract needs a GO.
-   - CI compares the branch with its merge base and refuses a status change to an exempt value, or a move out of a plan root, in a range that also touches build paths. Parking a contract after a NO-GO is not a way out.
-   - The contract's frontmatter names its plan, and the plan names its spec directory. That covers quick-start and non-canonical paths.
-   - A plan or contract under a plan root that is neither v2 nor on the legacy list is refused, so omitting the schema line is not a way out.
-4. **Config.** `.opchain/plan-gate.json`, read from the base branch (HEAD at commit time): mode (`off`, `shadow`, `require`), plan roots, docs paths, scope, and the owner-reviewed legacy list. The mode does not live in `.bugcheck.json`, which is read from the candidate tree.
-5. **Validation.** `check-plan-gate.mjs run` requires `--caller-model` and stores it in the record. A record counts only if its reviewer family differs from that author family and its receipt exists under `.checkpoints/reviews/`.
+   - A v2 plan or contract under a plan root governs when its status is proposed, active or parked. Retired, superseded and reference do not govern. Files on the owner-reviewed legacy list never govern.
+   - Every governing contract in the tree needs a signed GO, and so do the plan and spec it names. The contract's frontmatter names its plan, and the plan names its spec directory (two keys step 9 adds to the templates and the lint), which covers quick-start and non-canonical paths.
+   - CI refuses a PR into the default branch that adds or changes a governing plan or contract without a signed GO for its current digest. From the `require` switch, main therefore never holds a governing file without one, and a branch cut from main is not blocked by someone else's plan. In shadow such a file can still merge, so step 12b checks main for them before it switches.
+   - In a range that touches build paths, CI refuses a change to a non-governing status, a move out of a plan root, or a deletion, for any contract that governs on the default branch, unless that contract holds a signed GO for its current digest. Closing out a finished sprint passes; retiring a contract to dodge a NO-GO does not.
+   - A plan or contract under a plan root that is neither v2 nor on the legacy list is refused.
+4. **Config.** `.opchain/plan-gate.json` on the default branch: mode (`off`, `report`, `require`, the trust file's words; this plan calls the plan gate's report period shadow), plan roots, docs paths, scope and the legacy list. An entry for a spec directory also carries its digest: a plan may name that spec in place of a spec GO while the digest matches. The commit verifier reads it and the trust file from the default branch as resolved under Trust roots item 4, not from the branch being committed.
+5. **Author family for plans.** Read from trailers by the same rule as code, on the commits that changed the stage digest; a commit that touches only stripped parts is skipped. While the stage's files differ from the default branch, `sign` and CI recompute the families and fail when they differ from the signed payload. Once the files match the default branch, `decide()` takes the families from the payload, because the squash commit lost the trailers. Unknown means both families review.
 
 ### What the two gates do not prove
 
-- The signature proves that main's workflow ran a reviewer of the recorded family on exactly this change. It does not prove the review was good; text in a diff can steer a reviewer.
-- Any token with write access can request a review. An admin token, which the owner's agents hold, can approve a waiver, change an environment or edit the ruleset. Those actions leave a visible record; nothing prevents them.
-- Trailers are written by the author. A session that writes a false trailer gets a same-family reviewer. Only reviewing every PR with both families removes that.
-- With zero required approvals, a merged PR can still weaken the gate's own files for later PRs. The gate-paths rule makes that need a waiver; it does not make it impossible.
-- A required check is matched by name. Whether a same-named job added by a PR can satisfy it is unconfirmed; step 7 probes it.
-- The Phase 6 Evaluator and the auditor's Verifier still run in the author's session inside their loops. The cross-model check happens at the plan gate and the PR gate, not inside each loop round.
-- Until the verifier workflow is a required check, a PR in this repo that edits the reader or `ci.yml` skips the gate in that same PR.
+- A signature proves that main's workflow ran a reviewer of the recorded family on exactly this change. It does not prove the review was good. Text in a diff, or in the default branch's instruction file, can steer a reviewer. Lockfiles, bundled copies identical to their source, and a rebuilt bundle whose build inputs did not change are hashed and named, not read. CI's `sync-bundles:check`, run from the PR's own copy, is the only check that the bundle matches its inputs. Step 6b's egress probe protects the model key; where a route's sandbox allows outbound network, a steered reviewer can still send a private consumer's source elsewhere.
+- Outside gate paths, trailers are written by the author. A session that writes a false trailer gets a same-family reviewer, and the owner's approval of the head is then the only other check. Reviewing every PR with both families would close this; it adds one review to each PR that does not already get two.
+- The split between the machine account and the owner's accounts holds only while nothing of the owner's is reachable by the OS user that runs agent sessions: no `ainatx` or `asfbay-bit` token, no signed-in browser session (it counts as a credential), no SSH or signing key, no wrangler login, no connector, app authorisation or cloud session on a model account that reaches GitHub as the owner, Cloudflare or the owner's mail, and no write access to the deploy clone. Step 0 checks that once, not continuously, and a session left under the owner's user, for this repo or a consumer's, breaks it. Earlier sessions could also write to the owner's macOS user (shell startup files, git config, hooks, login items); step 0 checks those places once. Sessions do hold the owner's Claude and ChatGPT logins and can spend them. If the owner keeps one macOS user, any session with browser or desktop control can approve a PR or a waiver as the owner and can deploy with the laptop's wrangler session.
+- Build and prebuild scripts, and the dependencies both lockfiles pin, are not gate paths. One that passed a same-family review runs at the next deploy with the wrangler login and decides what is deployed. If the owner deploys from his own user instead of the deploy user, it runs with his admin token too.
+- The public mirror publishes `skills/` and `plugins/` at every merge to main, with no deploy walk. The PR stage is its only gate. The machine account can still dispatch the registry publish on main with a version input of its choosing; what it publishes is main's `server.json`.
+- In a consumer without a ruleset, strict up-to-date and branch-restricted environments, the verifier reports and nothing blocks a merge. Step 0 records which consumers those are. No consumer has a deploy-stage check in this release.
+- If step 0's probe shows a collaborator can write an environment secret, the machine account can swap a key: verdicts then fail to verify, which stalls the gate and forges nothing.
+- Anyone who reads a signing key can forge verdicts offline. The only detector is step 12's audit of signed files against the signer's runs, at each go/no-go and release. It matches the payload hash while a run's annotation is readable and the run id alone after that. A session runs the audit unless the owner repeats it, so it does not catch a session that forges a file and reports the audit clean. A public key that a session adds to the trust file gives the same power as a stolen private one; the owner's comparison of every key with his own copy, before he approves a trust-file PR (step 0), is the only check. The owner's tag-signing key was readable by earlier sessions; a tag push also needs his GitHub credential, which step 0 replaces.
 - A verdict reviews the change, not its interaction with whatever main gained since. Ordinary CI covers the merged result.
-- `.checkpoints/` is outside the reviewed change. A hand-written `pr-docs-v1` or `pr-readiness-v1` PASS is as possible as it is today.
-- Plan-gate records are unsigned. They prove that an approval record exists for the exact plan text, that the text passes lint, and that the recorded reviewer is another family. They do not prove another model wrote the record. This matches the guide, which treats local plan approvals as developer guardrails.
-- With scope "declared", a build with no plan files at all is not gated.
-- At commit time the plan-gate config comes from the branch's own history. The copy CI reads from the default branch is the one that holds.
-- The plan gate refuses commits and merges, not edits.
+- `.checkpoints/` is outside the reviewed change, so JSON and Markdown there are never reviewed. A hand-written `pr-docs-v1` or `pr-readiness-v1` PASS is as possible as it is today.
+- Closing a PR and opening a new one resets the repeat-review count. So does deleting earlier workflow runs, which any write collaborator can do, so the counts in Code gate item 9 do not hold against the machine account. Step 12's audit lists gaps in the signer's run numbers; if step 6c's rehearsal shows a deleted run leaves no gap, nothing detects it. The reader prints earlier non-PASS verdicts for the same patch-id when they are in the tree, nothing more.
+- Until the verifier job is in the ruleset, its result is advisory.
+- The deploy check lives in `scripts/deploy.mjs`. A direct `wrangler deploy` skips it; Canary's fingerprint check is the only detector, after the fact. When staging's live version cannot be used, its floor comes from the baseline file, which is not a gate path, so one family's review can move it. The wrapper supplies the floor, so a caller who sets `OPCHAIN_DEPLOY_FLOOR` or the override by hand can shorten the walk; that is the same class as a direct `wrangler deploy`. Production's floor is the earlier of the Worker's own answer and the baseline commit, so a Worker change and a baseline edit that each passed one family's review can still shorten its walk.
+- At deploy the reader is the copy in the tree being deployed. Every change to it was reviewed as a gate path or passed on break-glass, but nothing outside the tree checks it.
+- Step 12a's replay of the gate-building commits runs on the pipeline those commits built. The owner's code-owner approval of each of those PRs is the only independent check.
+- Break-glass lets one gate-path change merge, and deploy for up to 14 days, on the owner's approval alone. While the deploy mode is lowered after a first `require` (step 12's Rollback, or step 6's lost-key procedure), a commit that merged unreviewed deploys, a break-glass waiver can be deleted, and no later walk goes back to either, because each commit is judged under the mode at its first parent. Lowering a mode takes both families and the owner's approval, or break-glass.
+- The commit-time check is whichever verifier was last installed into the clone's git directory, and any `npm install` in any worktree replaces it. `OPCHAIN_BYPASS=1` skips the commit-time plan check with the other checks and leaves its bypass record. CI is the boundary.
+- With scope "declared", work that no contract describes is not gated, even when other approved contracts are in the tree. A contract that got a NO-GO and never merged can be dropped from its branch.
+- The plan gate refuses commits and merges, not edits. A Generator can write a sprint before the first refusal.
+- Local critic rounds, the two breakers and the round log are run and written by the author. Only the count of signed plan verdicts is enforced, and renaming the subject path resets it. A plan's date rules are checked when its GO is signed and not after.
+- Decision Log and Surprises entries written after a GO are free prose outside the digest, so the GO does not cover them. `decide()` reports them and does not refuse.
+- The Phase 6 Evaluator and the auditor's Verifier still run in the author's session inside their loops. Step 13 tells the auditor to route its final verdict through the reviewer, and that instruction is skill text, not a gate. The cross-model checks that hold are the plan gate and the PR gate.
 
 ## Build order
 
-Size is by scope: S changes one or two existing files, M adds one script with its tests, L adds several scripts plus CI or skill wiring.
+Size is by scope: S changes one or two existing files, M adds one script with its tests, L adds several scripts plus CI or skill wiring. Rollback for every step is `git revert <merge-sha>` followed by both sync commands; steps that also need a setting undone say so.
 
-Three rules apply to every step:
+Four rules apply to every step:
 
-- A script that a listed file imports joins the same lists in the same PR, behind mode off. Standalone CLIs stay unlisted until step 11.
-- No `SKILL.md` or `orchestrator.md` edit lands before step 11, because the mirror publishes at merge. Templates under `references/` can land earlier.
+- A script that a listed file imports joins the same lists in the same PR, behind mode off. Standalone CLIs stay unlisted until step 13a.
+- No `SKILL.md` or `orchestrator.md` edit lands before step 13a, because the mirror publishes at merge. Templates under `references/` can land earlier.
 - Every step that touches a bundled file ends with both sync commands.
+- Each PR records `npm test` wall time under the commit gate. A step may add 20 seconds; fixture suites build one repository per file and reuse it. If the total passes 480 seconds, the step's git-fixture suites move to a CI-only suite run from the Worker job. A step that would add more than 20 seconds puts those suites there from the start; 7b does.
 
 | Step | Build | Closes | Needs | Size |
 |---|---|---|---|---|
-| 0 | Owner setup and decisions | prerequisite | none | owner |
-| 1 | Verdict keying fix | today's latent bug | none | S |
-| 2 | Canonical change hash | spot 4 prerequisite | none | S |
-| 3 | Plan-gate library: stage digests and the spec-stage lint | spot 2 for specs | none | M |
-| 4 | Review runner: Codex route, then Claude route | spot 1 | 0 for the live runs | L |
+| 0 | Owner setup and two free probes | prerequisite | none | owner, plus M of laptop setup |
+| 1 | Verdict keying fix | today's latent bug | 0 to merge | S |
+| 2 | Canonical change hash | spot 4 prerequisite | 0 to merge | S |
+| 3 | Plan-gate library: stage digests and the spec-stage lint | spot 2 for specs | 0 to merge | M |
+| 4 | Review runner: Codex and Claude routes | spot 1 prerequisite | 0 to merge, for the live runs and for the runner probe | L |
 | 5 | Local code review, report-only | spot 4, unsigned | 2, 4 | M |
-| 6 | Signer workflow and one live signed review | spot 4 | 0, 5 | M |
-| 7 | Reader and deploy check, then the verifier workflow, in report mode | spot 4 | 2, 6 | L |
-| 8 | v2 plan and contract templates with the roadmap and contract lint stages | spot 2 for plans and contracts | 3 | M |
-| 9 | Plan gate in shadow: critic loop, approval records, `decide()` at commit and in CI | spot 3, spot 1 for plans | 3, 4, 7, 8 | L |
-| 10 | Go/no-go, then switch each gate to blocking | all four | 7, 9 | S |
-| 11 | Skill text, packaging, release and consumer rollout | reach | 7, 9; 10 for site copy | L |
+| 6a | Trust library, signing script, trust file and closure test, offline | spot 4 prerequisite | 2, 4 | M |
+| 6b | Signer workflow in PR mode, rehearsed on the scratch repository, then proven live on both routes | spot 4 | 0, 5, 6a | L |
+| 6c | Signer's waiver job, landed mode, `concurrency` group and repeat counting | spot 4 | 6b | M |
+| 7a | Reader, its standalone entry, trust-file resolution and the fetch verb | spot 4 at PR | 2, 6a; 6b for the fetch test | M |
+| 7b | Deploy walk, floor and override, `scripts/deploy.mjs` | spot 4 at deploy | 7a | L |
+| 8 | Verifier workflow in report mode | spot 4 | 6b, 7a | M |
+| 9 | v2 plan and contract templates with the roadmap and contract lint stages | spot 2 for plans and contracts | 3 | M |
+| 10 | Plan gate in shadow: `decide()` at commit and in CI | spots 2 and 3 | 3, 7a, 8, 9 | M |
+| 11 | Plan critic loop, signed final GO and a live pilot | spot 3, spot 1 for plans | 4, 6c, 10 | L |
+| 12a | Code-gate go/no-go and switch to blocking | spot 4; spot 1 at the PR boundary | 6c, 8 and ten report-mode PRs; 7b for the deploy mode | S |
+| 12b | Plan-gate switch to blocking | spots 2 and 3; spot 1 at the plan boundary | 10, 11, 13a | S |
+| 13a | Skill text and packaging of the standalone scripts | reach | 1, 7b, 8, 11 | M |
+| 13b | Consumer templates and installer, proven on the scratch repository | reach | 13a | L |
+| 13c | Release and per-consumer rollout | reach | 12a (PR mode), 13b | M |
 
-### Step 0: owner setup and decisions
+**Smallest blocking slice.** The first `require` switch is the PR mode in 12a. It needs steps 0, 2, 4, 5, 6a, 6b, 6c, 7a and 8, and nothing from the plan gate. Not needed for it: step 1; the deploy walk (7b, needed only for the deploy mode); steps 3 and 9 to 11; all of 13; and the GitHub App reporter unless step 0 calls for it. 6c is inside the slice: 12a's precondition replays landed commits through its landed mode, and 12a's Rollback relies on its break-glass waiver.
 
-Wave 1 can start without this. Steps 4 and 6 cannot finish without it.
+### Step 0: owner setup and two free probes
 
-- Answer the open questions below.
-- Put a pinned `codex` on PATH and confirm the login lists the reviewer model.
-- Create an OpenAI API key for CI with a spend cap, and an Anthropic API key for the Claude route.
-- Generate the Ed25519 key pairs on your own machine, as `scripts/gen-did.mjs` does for the DID key.
-- Create three GitHub environments: review (model keys), sign (signing key) and waiver (waiver key, owner as required reviewer). Set each to "Selected branches and tags" with the single branch `main`, not "Protected branches only".
-- Approve each paid run after seeing its cost: the laptop smoke run, the first CI run, a budget for the report period, and a budget for plan-critic rounds. Set a dollar ceiling per PR once step 5 has priced a review.
-- At step 10, add the verifier job's name to the ruleset on main.
+Wave 1 can build without this. Its PRs merge only after the first four bullets are done, and steps 4 and 6b cannot finish without the keys. The bullets run in order: the signing keys, the CI model keys and the laptop Anthropic key are created only after the old credentials are revoked. The machine token is the one credential issued before that.
+
+- **Accounts and users.** Create the machine account: a new GitHub account, a write collaborator with no CODEOWNERS line, on a classic token with the `repo` and `workflow` scopes and no other; the second is for pushing workflow files, and the probe below confirms it. Add it as a write collaborator on each enrolled consumer repo before that repo's sessions move. In a consumer with no ruleset it can then merge unreviewed, as the owner's token can today. Remove `a-atx` as a collaborator. Create the agent macOS user (default; the first open question) and move every agent session on the laptop to it, sessions for consumer repos included. That user holds the machine token (through the session environment and a git credential helper), the capped laptop Anthropic key, its own Claude Code and Codex logins, and its own clones of this repo and each consumer repo. It holds nothing else of the owner's: no browser profile signed in to GitHub as the owner, no browser-control or desktop-control tool that reaches the owner's browser, no SSH or signing key, no wrangler login. Before its first session, list the connectors, plugins and app authorisations on the Claude and ChatGPT accounts it signs in with. Remove each one that reaches GitHub as an owner account, Cloudflare, or a mailbox that receives GitHub or Cloudflare mail, and turn off cloud and scheduled agents there, or give the agent user separate seats. The owner approves, merges, edits settings and signs tags from his own user or GitHub mobile.
+- **Deploy user.** `npm run deploy` runs from a deploy-only macOS user (default; the same open question). It holds the wrangler login, `.dev.vars`, the owner's public tag key and a clone fetched without credentials, which works because the repo is public. It holds no GitHub token, signing key or signed-in browser, and no SSH key except one read-only deploy key for each private consumer repo; the agent user cannot write its clone. Consumer deploys and remote migrations move to this user too, because the consumer wrapper fetches `origin/main` and deploys from the laptop (`plugins/opchain/templates/deploy.mjs:255`, `:289`); sessions prepare the commit and hand over the command. Receipts are per clone, so each deploy starts there with a fetch, then `npm ci` in the root and in `site/` and one `node scripts/verify-candidate.mjs run` on the deploying commit. From step 7b the wrapper's walk-only call runs between the fetch and `npm ci`, so an unreviewed commit is refused before any package script runs with the wrangler login.
+- **Revoke what earlier sessions could read,** then issue replacements under the owner's user or the deploy user only: both GitHub tokens in the keyring, the owner's SSH key, the wrangler login, the secrets in `.dev.vars`, `MIRROR_TOKEN` and the Cloudflare token. The replacement Cloudflare token for `monitor` is read-only, which `CLAUDE.md:311` already asks for. For `ainatx` and `asfbay-bit`, also revoke every OAuth and GitHub App authorisation an agent product holds, and end every web session but the current one, because a copied session cookie outlives a token; do the same for the Cloudflare account, or change its password if its dashboard lists no sessions. Replace the Worker secrets in one sitting from the deploy user, with `wrangler secret put --name opchain-dev` and `--name opchain-staging`. Each put mints a deployment that fails Canary (`docs/runbooks/cloudflare-challenge.md:120-128`), so follow that runbook's secret-change steps, and have a session open one baseline PR, from the file the owner copies over, that covers the secret-only deployments.
+- **Repository settings.** One PR rewrites `.github/CODEOWNERS`: narrow the `*` line to `@ainatx` alone, drop the directory lines, and list the gate paths that exist today (Code gate item 6), each owned by `@ainatx` alone. It also lists, before they exist, the files steps 3 to 11 add to the closure: `scripts/dispatch-review.mjs`, `scripts/advise.mjs`, `scripts/review-sign.mjs`, `scripts/lib/review-trust.cjs`, `scripts/lib/plan-gate.cjs`, `scripts/lib/review-brief.md`, and their bundled copies. If GitHub rejects a pattern for a missing file, keep the `/scripts/` line, owned by `@ainatx` alone, until step 6a. The same PR brings `CONTRIBUTING.md` and `docs/governance/GOVERNANCE.md:18` ("CODEOWNERS routes all paths") in line with the new roles. Step 6a's closure test keeps the file in step with the computed list. A second PR adds `environment:` to `mirror-public.yml`, `publish-mcp-registry.yml`, `canary.yml` and `deploy-lag.yml`; the owner creates `publish` and `monitor`, puts the replaced secrets there and deletes the repository-level copies. Then, once no PR authored by `ainatx` is open (each lands first or is reopened by the machine account; wave 1's are reopened), the owner sets required approvals to one and turns on code-owner review and approval of the most recent push. He also adds an Actions event policy that allows `pull_request_target` for `.github/workflows/cross-model-verify.yml` only, here and on the scratch repository.
+- **Keys, last.** Create the three gate environments as described under Trust roots. Give the scratch repository the probes use the same three, with throwaway signing keys, for step 4's runner probe and step 6b's rehearsal. It is created public, which makes rulesets and environment reviewers available, and its paid rehearsal uses the capped CI keys. Create an OpenAI API key and an Anthropic API key for CI, each with a provider-side spend cap, and the agent user's laptop Anthropic key for step 4, with its own low cap and kept in no repository. Generate the two Ed25519 key pairs with no agent session running, in a directory outside any repository. Paste each private half straight into its environment secret in a browser under the owner's own user and keep a copy in the password manager. Do not reuse `scripts/gen-did.mjs` as it stands: it writes the private key into the worktree (`:31`, `:69`). Commit only the public JWKs. A session writes the trust-file PR, so before he approves any PR that touches `.opchain/review-trust.json` the owner compares every key in it with his password-manager copy.
+- Put a pinned `codex` on the agent user's PATH and confirm its login lists the reviewer model.
+- Read each enrolled consumer repo through the API, which is free: visibility, plan, rulesets with strict up-to-date, and environment branch rules. Record which can run `require`. One had no ruleset when last read (`docs/plans/coordination-gaps-overhaul.md:90`).
+- Approve each paid run after seeing its cost: the laptop runs, the CI dispatches, and budgets for the report period and for plan-critic rounds. Set a dollar ceiling per PR once step 5 has priced a review; it is a go/no-go measure, and nothing enforces it per PR.
+- At step 12a, add the verifier job to the ruleset.
+
+Probes, both free:
+
+- **Token.** On this repo, with the machine token, four things succeed: pushing a branch, pushing a branch that edits a workflow file, opening a PR and dispatching a workflow on main. It also pushes a branch to one private consumer. Nine are refused: approving an environment deployment, editing an environment, editing the ruleset, editing an Actions policy, satisfying a code-owner review, pushing a `v*` tag (ruleset `release-tag-protection`), merging a PR that lacks the owner's approval, and publishing through `gh workflow run mirror-public.yml --ref <branch>` or the same for `publish-mcp-registry.yml`. A branch workflow that names each moved secret receives an empty value. Record whether writing an environment secret is refused; if it is not, the limit under do-not-prove stands. The old `ainatx` token returns 401 on `gh api user`. From a fresh agent session: `gh api user` returns the machine login, `gh auth status` lists no other account, `git credential fill` for github.com returns the machine login, `ssh -T git@github.com` does not authenticate as `ainatx` or `asfbay-bit`, `gpg --list-secret-keys` shows no owner key, `npx wrangler whoami` is logged out, the deploy clone is not writable, every browser or desktop-control tool the session has shows github.com signed out or as the machine login, its connector and plugin list reaches GitHub only as the machine login and reaches neither Cloudflare nor the owner's mail, and an approving review sent with every credential the session can reach leaves a PR blocked. The same session commits through the commit gate, pushes, opens a PR as the machine account and completes one `codex exec` call. From the deploy user: `gh auth status`, `ssh -T git@github.com` and `gpg --list-secret-keys` show nothing of the owner's, `npx wrangler whoami` shows the deploy login, `git fetch origin main` works with no credential, `npm ci` in both roots and `node scripts/verify-candidate.mjs run` leave a PASS receipt, `node scripts/lib/release-evidence.mjs --stage deploy` then reports `executable-verification` PASS, and a fetch of one private consumer, if the consumer read found one, works with only that repo's deploy key. The probe makes no deploy: a deploy of main's tip needs both pre-deploy audits bound first (`release-evidence.mjs:30-33`), so the first deploy from the deploy user is the next planned one (a release, or 12a's report-mode deploys). From the owner's user: `git config --show-origin --list` shows no alias, hooks path, SSH command, credential helper or URL rewrite he did not set; his shell startup files, `~/.ssh/config`, `~/.claude/settings.json`, login items and LaunchAgents hold nothing a session added; GitHub's session list shows only the browsers he is using; and the `monitor` token's permission list in the Cloudflare dashboard shows read access only. The machine account pushes a commit onto a Dependabot-authored PR and onto one opened as `asfbay-bit` and approves each; both stay blocked. A machine-opened PR whose commits carry a model trailer merges on exactly one `ainatx` approval with all threads resolved; record what `require_extra_approval_for_unattributed_changes` demands, and turn it off if it asks for a second approver. `ainatx` clicks Update branch on a machine-opened PR and approves it again; record whether that approval satisfies the PR, and that one further machine push followed by his approval does. If his own push never blocks him, the rule under Trust roots item 2 is dropped. A throwaway PR that adds a file at one pre-listed path cannot be approved by `ainatx` when `ainatx` opened it, and can when the machine account or `asfbay-bit` opened it. Each new environment shows administrator bypass off.
+- **Same-named job.** On the scratch repository, created under the owner's user account as this repo is. First record that the owner could create the event policy there and that GitHub shows the verifier's run as allowed by it, not as one the default rule would block; if a user-owned repository cannot hold a policy, the `workflow_run` reporter below is used. Then, with the policy in place, a `pull_request_target` workflow on the default branch and a ruleset requiring its job name. Four forging cases, each while the real job fails and each run twice, once with the forged run finishing before the real one and once re-run after it: (a) the PR adds a `pull_request` job of the same name that exits 0; (b) another PR's `pull_request` job with `checks: write` creates a passing check run of that name on this PR's head; (c) a write token posts a commit status of that name; (d) a push-triggered job of that name runs on the head branch. A fifth case, (e): a PR opened into a scratch branch gets no check of that name, and when it is retargeted to the default branch with no new push, main's `edited` run produces one. Record whether the merge box unblocks. If only (c) unblocks, the ruleset pins the check's source to GitHub Actions. If any other forging case unblocks in either order, or (e) leaves a retargeted PR mergeable without main's run, the result is posted instead by the `workflow_run` reporter (Code gate item 4) through a dedicated GitHub App, the ruleset pins the check to that app, and the app key sits in its own main-only environment. The reporter is then required before step 12a and is an M-sized addition to step 8. On the same repository, record who GitHub names as author of a squash of a machine-opened PR that the owner merges with his sign-off in the message. If it is the machine account, step 0's PR rewords "a human is the git author" in `CONTRIBUTING.md` to "a human signs off and merges".
+
+**Touches:** GitHub settings, `.github/CODEOWNERS`, the four workflow files, `CONTRIBUTING.md`, `docs/governance/GOVERNANCE.md`, `.github/monitoring/release-baseline.json`, `CLAUDE.md` (its two notes on repository-level secrets), the laptop's users and credential stores, the model accounts' connectors. **Proof:** the two probes, run after the settings change. **Rollback:** restore `.github/CODEOWNERS`, set required approvals back to zero and turn code-owner review and last-push approval off. The environment move and the replaced credentials stay.
+
+Done when: both probes are recorded in the step's notes. The token probe shows four successes and nine refusals, each moved secret reads empty from a branch, the session checks show only the machine account and nothing of the owner's, the agent-session run completed, the deploy-user and owner-user checks are clean, and the outcome of each forging case in both orders and of the retarget case is written down with the fallback it triggers. The isolation choice, the squash author, the one-approval merge, the Update branch result, the event-policy result and the consumer read are recorded. Canary is no worse on its first run after the baseline PR merges than before the secret changes, and step 0 leaves Deploy lag as it found it.
 
 ### Step 1: verdict keying fix
 
-- Filter the binder's dedup by `payload.policy` (`scripts/checkpoint.mjs:1357`), following the existing `acceptance.checks` pattern at `:1622-1627`.
+- Filter the binder's dedup by `payload.policy` (`scripts/checkpoint.mjs:1357`), following the `acceptance.checks` pattern at `:1622-1627`.
 - Select by policy in the reader (`release-evidence.mjs:115-119`). Keep the existing skill-keyed check ids; tests pin them.
 - Keep "more than one match within a policy fails". The guide's latest-wins conflicts with the documented fail-closed rule (`tests/audit-state/c1-state-contract.test.js:98-104`).
 - Leave `src/lib/mcp/checkpoint-contract.js` alone. It needs no change and it is Worker source.
 - Update the handoff usage text, `.checkpoints/README.md` and `state-contract-v1.md`.
+
+**Touches:** `scripts/checkpoint.mjs`, `scripts/lib/release-evidence.mjs`, their bundled copies, the three docs. **Proof:** "two policies on one candidate both survive" in `tests/checkpoint-cli.test.js` fails first, then passes.
 
 Done when:
 
@@ -168,220 +220,304 @@ Done when:
 
 ### Step 2: canonical change hash
 
-- Add `projected_diff_sha256` inside `release-evidence.mjs`, so the five-file vendored runtime needs no new import.
-- Take the head SHA as an explicit argument and hash `merge-base(<base>, head)..head`. The base comes from the reader's fixed base list, never from a caller flag. In PR CI the checkout is GitHub's synthetic merge commit, so HEAD is the wrong input.
-- Use the guide's pinned flags and exclude only `.checkpoints/`. Also pin `-U3`, `--inter-hunk-context=0`, `--src-prefix=a/`, `--dst-prefix=b/`, `--diff-algorithm=myers` and `--no-color`, read attributes from an empty tree, and neutralise `diff.orderFile`, `diff.suppressBlankEmpty` and `core.quotePath`. The hash is computed on three machines and those settings change it.
+- Add `projected_diff_sha256` inside `release-evidence.mjs`, so the five-file vendored runtime needs no new import. Three forms: `merge-base(<default branch>, head)..head` for a PR, `<sha>^1..<sha>` for a landed commit, and `<first>^1..<last>` over a run of consecutive first-parent commits, which the deploy walk and the signer's landed mode choose. The base is never a caller flag.
+- Take the head SHA as an explicit argument. In PR CI the checkout is GitHub's synthetic merge commit, so HEAD is the wrong input.
+- Use the guide's pinned flags and exclude only `.checkpoints/`. Also pin `-U3`, `--inter-hunk-context=0`, `--src-prefix=a/`, `--dst-prefix=b/`, `--diff-algorithm=myers`, `--no-color` and `--no-relative`; read attributes from an empty tree; set `core.attributesFile` to `/dev/null`; and neutralise `diff.orderFile`, `diff.suppressBlankEmpty` and `core.quotePath`. Fail when `info/attributes` is not empty. Needs git 2.40 or later; an older git is a failure.
 - Also return `git patch-id --verbatim` of the same diff.
-- Report an empty change as "empty". Callers decide what it means: the local gate refuses it, and the reader treats it as nothing to review.
+- Report an empty change as "empty". The local gate refuses it, and the reader treats it as nothing to review.
+
+**Touches:** `scripts/lib/release-evidence.mjs` and its copies. **Proof:** "hash is identical under hostile git config" in `tests/release-evidence.test.js` fails first, then passes.
 
 Done when:
 
-- The hash is the same under `core.abbrev` 7 and 40, `diff.renames`, `diff.noprefix`, `diff.mnemonicPrefix`, `diff.context=1`, a custom `diff.srcPrefix`, and a worktree `.gitattributes` that sets a diff driver. One fixture includes a binary file.
+- The hash is the same under `core.abbrev` 7 and 40, `diff.renames`, `diff.noprefix`, `diff.mnemonicPrefix`, `diff.context=1`, a custom `diff.srcPrefix`, `diff.relative`, a worktree `.gitattributes` that sets a diff driver, and a `core.attributesFile`. One fixture includes a binary file. A non-empty `info/attributes` fails.
 - A change-then-revert range reports empty.
 - After a rebase where main touched other files only, the hash is unchanged. Where main touched one of the PR's files outside the change and its three context lines, the hash differs and the patch-id does not. Where main touched the context lines, both differ.
-- The hash from a synthetic merge-commit checkout equals the hash from the PR head.
+- The hash from a synthetic merge-commit checkout equals the hash from the PR head. A two-commit first-parent run hashes to the hash of the PR that landed as those two commits.
 - The caller cannot narrow the range (the guide's `--target-branch HEAD~1` test).
 
 ### Step 3: plan-gate library, digests and spec lint
 
 - Add `scripts/lib/plan-gate.cjs`: frontmatter and section parser, `stageDigest()`, lint rules and record validation. `lint-plan.mjs` is a thin CLI over it. Exit 0 on pass, 1 on findings in the form `path:line: rule-id: message`, 2 on usage or unreadable files.
 - Spec stage: reuse the stub marker from `scripts/scaffold-spec.mjs`, inlined so the commit hook's runtime needs no extra file. Add the check `stubFiles()` lacks, that every required `spec/00..10` file exists. Define a "not applicable" marker for the conditional files 05, 08 and 09.
-- Keep the `AC-n.m` rule at warn for oc- projects until the spec template writes those blocks (see Open questions).
-- Digests: the three stage manifests from the guide, with the five mutable sections stripped. Limit stripped sections to dated list items so scope cannot hide in a Decision Log. The frontmatter keys `status`, `updated`, `closed`, `mrs` and `superseded_by` are outside the digest; every other key is inside.
+- Keep the `AC-n.m` rule at warn for oc- projects in this release.
+- Digests: the three stage manifests from the guide, with the five mutable sections stripped. The stripped parts are the four headed sections and the `- **Slice State.**` line inside each sprint. Each accepts one form: a checkbox item with a timestamp under Progress, a dated list item under Surprises and Discoveries and under Decision Log, the guide's one-line pattern for Slice State, and under Outcomes and Retrospective nothing while the plan governs and free prose once it is retired or superseded. Anything else fails lint. A dated item is still free prose, so an entry can restate scope without changing the digest; `stageDigest()` therefore also returns a second digest over the stripped parts, which step 10 uses to report such edits. The frontmatter keys `status`, `updated`, `closed`, `mrs` and `superseded_by` are outside the digest; every other key is inside.
+
+**Touches:** `scripts/lib/plan-gate.cjs`, `scripts/lint-plan.mjs` (both new). **Proof:** "a leftover spec stub exits 1" in `tests/plan-lint.test.js` (new) fails first, then passes.
 
 Done when:
 
 - A leftover stub exits 1, a missing required spec file exits 1, and a file marked not applicable passes.
-- Editing Slice State, Progress, Surprises and Discoveries, Decision Log or Outcomes keeps the digest. So does a status change from proposed to active.
-- Editing scope, an acceptance block, the punch list, a proof or a rollback changes it.
-- Prose added under a stripped heading that is not a dated list item fails lint.
+- Editing Slice State, Progress, Surprises and Discoveries, Decision Log or Outcomes keeps the digest and changes the stripped-parts digest. A status change keeps both.
+- Editing scope, an acceptance block, the punch list, a proof or a rollback changes it. So does changing `tier`, `evidence_class`, `stop_if` or `simpler_path`.
+- Text in a stripped part that is not in that part's accepted form fails lint. One passing fixture exists per form.
 
 ### Step 4: review runner
 
 - Reuse the process-group kill from `scripts/lib/execution-kits/role-runner.mjs`. Using the whole runner needs raw-bytes stdin, output streamed to a file past its 1 MiB cap, a cap above 900 seconds, and `max_attempts` pinned to 1. If that changes more than it keeps, copy only the group kill.
-- Before hand-rolling, evaluate `codex exec review` and `openai/codex-action` for CI install and key handling, and record the decision in this step's PR. Keep the runner for family refusal, verdict parsing and receipts.
-- Run every route in a disposable detached checkout of the reviewed head, with instruction and agent-config paths (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, plugin hook files) replaced by the base branch's copies or removed. The reviewer sees the changed code in place and gets the diff as a file, and nothing the PR wrote can steer it. Plan reviews mirror the stage files into the same kind of tree.
+- Evaluate `codex exec review` and `openai/codex-action` first. Use the action in CI if it installs a pinned CLI and keeps the key out of the reviewer's environment; otherwise install by pinned version and pass the key to the one step. In CI the key is never in the environment of a process that runs model-chosen commands unless the egress probe (run in this step, repeated in 6b) passed for that CLI version. Record the choice in this step's PR. The runner keeps family refusal, verdict parsing and receipts either way.
+- Review tree: a disposable detached checkout of the reviewed head. Instruction and agent-config paths (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, plugin hook files, at any depth) are replaced by the default branch's copies or removed, and `.checkpoints/` is removed. The reviewer sees the changed code in place and gets the diff as a file. Plan reviews mirror the stage files into the same kind of tree, including deletions and renames.
 - Codex route: ticket on stdin, never argv. Always pass `--sandbox read-only`, `--ignore-user-config`, `--ephemeral` and `--ignore-rules`. Take a binary path option and record the CLI version in the receipt.
-- Claude route: `claude --bare -p` reading stdin with `--output-format json`, tools limited to read-only ones rather than relying on plan mode, and `ANTHROPIC_*` variables other than the key removed from the child environment. `--bare` needs the Anthropic key.
-- `reviewer_model` in the receipt comes from the route's telemetry, never from argv. A served model that differs from the requested one, or that cannot be read, is a failure.
-- Family matcher: normalise dot and hyphen spellings; an unknown slug is refused.
-- Inline the repo's instruction file in the ticket. This repo has no `AGENTS.md`, and Codex does not read `CLAUDE.md`.
+- Claude route: `claude --bare -p` reading stdin with `--output-format json`, tools limited to read-only ones rather than relying on plan mode, and `ANTHROPIC_*` variables other than the key removed from the child environment.
+- `reviewer_model` and effort in the receipt come from the route's telemetry, never from argv. A served model that differs from the requested one is a failure. Where a route's telemetry carries no served model (the guide reports this for Codex `--json`), the receipt records `model_evidence: requested-no-reroute`: the requested slug read back from the CLI's session metadata or stderr, with no reroute signal on either stream. Otherwise it records `model_evidence: served`. A model that can be read neither way is a failure. The Claude route sets no effort, and its receipt records `effort: none`.
+- Family matcher: normalise dot and hyphen spellings; an unknown slug is refused. The runner is given the reviewer families the change requires (Code gate item 5), by main's code in CI and from `--caller-model` locally, and refuses a reviewer outside them. That is how both families can review an unknown, mixed or gate-path change while a lone same-family review stays refused.
+- Inline the default branch's instruction file in the ticket as labelled data, under a reviewer brief (`scripts/lib/review-brief.md`, a gate path) that holds the instructions. This repo has no `AGENTS.md`, and Codex does not read `CLAUDE.md`.
 - No fallback model. Both verdict formats from the guide (`bare` and `verdict`).
-- Keep tests in few files with millisecond timeouts and no network. The live runs stay out of `npm test`.
+- Redact secrets from anything that leaves the machine with a copy of `redactSecrets` from `plugins/opchain/hooks/lib/jev-client.cjs:96`. An import cannot work: plugin scripts must be byte-identical to `scripts/` (`tests/plugin-script-parity.test.js:25-29`), and the vendored runtime carries no hooks directory. Receipts and findings on a public repo are world-readable.
+
+**Touches:** `scripts/dispatch-review.mjs` and `scripts/lib/review-brief.md` (both new), possibly `scripts/lib/execution-kits/role-runner.mjs`. **Proof:** "same-family reviewer exits 2" in `tests/dispatch-review.test.js` (new) fails first, then passes.
 
 Done when, with stub CLIs for each route:
 
-- Exit 2: same family including an alias collision, an unknown slug, a non-git workdir.
-- Exit 3: the worktree's status or refs changed during the run.
-- Exit 4: missing verdict, denied tool, non-zero CLI exit, served model differs from requested, or the text "model rerouted" on stdout or stderr.
+- Exit 2: a reviewer whose family is not required, including the author's own family under an alias; an unknown slug; a non-git workdir. With both families required, a reviewer of each family runs.
+- Exit 3: checksum manifests of tracked, untracked and ignored files, taken before and after the run, differ. So does a changed ref.
+- Exit 4: missing verdict, denied tool, non-zero CLI exit, served model differs from requested, or the text "model rerouted" on stdout or stderr. A Codex stub with no model in its events and the slug in session metadata yields `requested-no-reroute`; the same stub with neither exits 4.
+- A head that adds a root or nested `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `.codex/` file or plugin hook file is reviewed in a tree where each is the default branch's copy or absent, and the tree has no `.checkpoints/`.
+- A stage file deleted or renamed in the draft is absent from the mirrored tree.
+- The Claude child environment holds no `ANTHROPIC_*` variable except the key.
 - A timeout kills the process group and confirms it exited.
 - The always-on flags are on argv, and a ticket larger than the argv limit goes through.
-- The receipt carries the guide's nine fields plus the CLI version.
-- Then one live Codex run on the laptop, with its cost stated first. The reroute and served-model parsers are frozen only after this run. The Claude live run follows when its key exists.
+- The receipt carries the guide's nine fields plus effort, model evidence and the CLI version. The ticket opens with the reviewer brief and carries the instruction file as labelled data.
+- One live Codex run on the laptop, cost stated first. The reroute and served-model parsers are frozen only after it.
+- One live Claude run on the laptop, cost stated first, once step 0's laptop key exists. Its parser is frozen after it.
+- On the scratch repository's runner, in a throwaway workflow there, paid and cost stated first: each pinned CLI reviews one fixture diff through `dispatch-review.mjs`, and 6b's `$GITHUB_OUTPUT` write probe and canary-URL probe are run against it. A route that fails gets its fallback chosen in this step's PR, before step 5 builds on it: for Codex, `openai/codex-action`, if this step's evaluation shows it keeps the key out of the reviewer's environment; for Claude, a tool list with no command or network tool. If the fallback fails too, the owner learns at step 4, not at 6b, that 12a cannot switch on that route.
 
 ### Step 5: local code review, report-only
 
 - `gate-final.mjs` in three phases: plan, review, record. It refuses a dirty tree and an empty change, always passes `--repo` to the candidate lookup, and writes INCOMPLETE before dispatching.
-- `advise.mjs reviewer` builds the ticket: the canonical diff as a file, its hash, the contract and acceptance results from the `acceptance.checks` handoff, and exact check outputs. The reviewer checks correctness and structural quality, names the evidence class reached, and returns the findings schema `/oc-audit diff --read-only` already defines.
+- `advise.mjs reviewer` builds the ticket: the reviewer brief, the canonical diff as a file, its hash, the contract and acceptance results from the `acceptance.checks` handoff, and exact check outputs, each labelled author-supplied. In CI mode the acceptance results and check outputs are left out, because nothing there ran them. The diff file inlines every hunk except three kinds, which are named by path and hash instead: a bundled copy that the ticket builder confirms is byte-identical to its source in the head tree; a lockfile; and a built bundle on a list in main's code (today `scripts/runtime/prompt-engine.mjs`) when the change touches none of its build inputs (`scripts/build-runtime.mjs`, `scripts/runtime/prompt-engine-entry.mjs` and the files it imports). A dependency bump has to carry the rebuilt bundle in the same PR as `package.json`, because `sync-bundles:check` runs in `pretest` and `prebuild` (`package.json:39`, `:43-44`), and the bundle's diff in `946107f6` is 1.0 MB. When a build input changes too, the bundle is inlined. The change hash still covers every byte. If the inlined part is over the ticket ceiling, the run ends unverified with reason `oversize`, and the PR is split or, off gate paths, needs a waiver whose reason names the file. The ceiling is a constant in `advise.mjs`: it starts at 200 KB of inlined diff, and this step's recorded runs may raise it to a size both routes have reviewed. The reviewer checks correctness and structural quality, names the evidence class reached, and returns the findings schema `/oc-audit diff --read-only` already defines.
 - Verdict mapping: GO is PASS; CHANGES and NO-GO are FAIL; unverified is INCOMPLETE.
 - One retry on a crash, rejected tool or exit 4, then stop as unverified.
 - Write receipts and findings under `.checkpoints/reviews/`, tracked and outside candidate identity. This also settles the guide's warning about `audit/findings-<sha>.json`, which is neither ignored nor under `.checkpoints/` today.
-- Record minutes, tokens and the patch-id per review. The laptop's ChatGPT login spends plan quota, not API dollars, so this phase prices a review before any paid CI run.
+- Record minutes, tokens and the patch-id per review. The agent user's ChatGPT login spends plan quota, not API dollars, so this phase prices a review before any paid CI run. Claude-route runs spend the capped laptop key and are recorded in dollars.
+
+**Touches:** `scripts/gate-final.mjs`, `scripts/advise.mjs` (both new). **Proof:** "a killed reviewer leaves INCOMPLETE" in `tests/gate-final.test.js` (new) fails first, then passes.
 
 Done when:
 
 - A dirty tree and an empty change are refused.
 - Killing the reviewer mid-run leaves INCOMPLETE, never an earlier PASS.
 - A second failure after the one retry records unverified.
-- Ten real PRs have a recorded verdict, duration and token count. Already-merged PRs may be replayed.
+- A bundle-regeneration fixture yields a ticket that names the collapsed paths and inlines none of them. A copy that differs from its source is inlined. A fixture that changes `package.json`, the lockfile and the built bundle yields a ticket that names the bundle and stays under the ceiling; the same bundle change beside an edit to a build input is inlined. An inlined diff over the ceiling ends unverified. A CI-mode ticket holds no acceptance results or check outputs and labels the contract author-supplied.
+- Ten real changes have a recorded verdict, duration and token count. Merged PRs may be replayed through the landed-commit form of the hash.
+- Three further replays each carry a planted defect: a removed fail-closed branch, an off-by-one in a range, a swallowed error. They run on each route, and each gets a non-PASS that cites the planted line. A route that catches fewer than three is not taken further until it does.
 
-### Step 6: signer workflow and one live signed review
+### Step 6: signer workflow, proven live on both routes
 
-A `workflow_dispatch` workflow runs with secrets only once it is on main, so this step merges before it can be proven.
+Three parts. 6a is the trust file, `review-trust.cjs`, `review-sign.mjs`, the payload and the closure test, with offline tests only; it can run beside step 5. 6b is the workflow with its `review` and `sign` jobs in PR mode. 6c adds the waiver job, the landed mode, the `concurrency` group and repeat counting. A `workflow_dispatch` workflow runs with secrets only once it is on main, so 6b and 6c are rehearsed elsewhere first.
 
-- `.github/workflows/cross-model-review.yml` with the `review`, `sign` and `waiver` jobs from the design. Each job has a timeout and a pinned CLI install.
-- Trust file `.opchain/review-trust.json` with every mode off. Public keys as JWK, the form `scripts/gen-did.mjs` already mints.
-- Verification reuses the Ed25519 verify lines and canonical JSON from `scripts/runtime/core.mjs:118-137` and lives inside the vendored reader file. The signing half is new.
-- An entry for the new workflow in `scripts/release-sequence.mjs`, which `tests/release-sequence.test.js` checks, and the workflow count in `CLAUDE.md`.
-- Signed payload, over canonical JSON: repository, policy, kind (review or waiver), `projected_diff_sha256`, patch-id, `merge_base_sha`, `reviewed_head_sha`, author family and its source, reviewer family, reviewer model, route, evidence class, verdict, attempt, earlier verdicts, gate paths touched, dispatching actor, run id, key id and signing time.
-- The artifact has an explicit retention period.
+- **Rehearsal (6b, 6c).** Before each part is proposed for main it runs on step 0's scratch repository with throwaway signing keys. First with a stub reviewer, which is free: for 6b until the input-validation, environment-rule and stale-head checks below pass, and for 6c the waiver, landed-mode, repeat-dispatch, concurrent-dispatch and cancelled-run checks. Then, for 6b, with the real CLIs for the output-write and exfiltration probes on both routes, paid, cost stated first. Main then takes one landing PR per part and the three paid dispatches.
+- `.github/workflows/cross-model-review.yml` with the `review` and `sign` jobs and the PR mode (6b), then the `waiver` job, the landed mode and the `concurrency` group from the design (6c). The waiver job takes a kind (waiver or break-glass) and a written reason, and sits behind the no-environment job that recomputes and prints what will be signed (Code gate item 8). Top-level permissions are empty, with per-job grants. Each job has a timeout, and only `review` installs a CLI, pinned. Actions are pinned by commit SHA, and `sign` and `waiver` use no third-party action. The run is named after its PR or commit.
+- Inputs: dispatch inputs and every PR-controlled string (head ref, title, author login, paths, trailer text) reach scripts through `env` or through main's Node code reading the API, never through an expression inside a `run` block. They are validated before any other step: a PR number is digits and a SHA is 40 hex characters.
+- Trust file `.opchain/review-trust.json` with every mode off, the reviewer list from Decisions taken, and the human-and-bot co-author list: the names in main's last 600 commits, which are the owner's three, `dependabot[bot]` and `opchain-bot`. Public keys as JWK, the form `scripts/gen-did.mjs` already mints.
+- `scripts/lib/review-trust.cjs` (new, zero dependencies): canonical JSON and Ed25519 verification (taken from `scripts/runtime/core.mjs:4-11` and `:118-137`), trust-file parsing with its failure rules, the trailer-to-family function, the default-branch resolver, and the gate-path floor with its matcher. `sign` loads it now, the reader in step 7a and `plan-gate.cjs` in step 10. It joins `VENDORED_FILES`, the plugin `RUNTIME` list and `scripts/runtime-manifest.json` in this step, with the pinned file list in `tests/install-git-drivers.test.js` updated.
+- `scripts/review-sign.mjs` (new): the signing half, run by `sign` and `waiver` from main's checkout. Weigh GitHub artifact attestations first and record the choice in this step's PR; the reader must still verify offline at deploy and at commit. Tests generate key pairs at run time, and no private key is committed.
+- A closure test that computes the import closure named in Code gate item 6 and compares it with the floor and with `.github/CODEOWNERS`. It starts from a fixed list of entry points and skips one that does not exist yet; 6b and step 8 add the scripts their workflows run.
+- Signed payload, over canonical JSON: repository, policy, kind (review, waiver, break-glass or plan), `projected_diff_sha256` or stage digest (with the stripped-parts digest for a plan), patch-id, candidate identity, `merge_base_sha`, `reviewed_head_sha`, PR number and head ref, author families and their source, reviewer family, reviewer model, model evidence, effort, route, CLI version, evidence class, verdict, findings digest, ticket sha256, paths not inlined, earlier verdicts and runs, gate paths touched, dispatching actor, approver and reason for a waiver, run id, key id and signing time. `sign` and `waiver` print the payload's sha256 as a notice annotation on the run, for step 12's audit.
+- The artifact is kept 90 days. An entry for the workflow goes in `scripts/release-sequence.mjs`, which `tests/release-sequence.test.js` checks, and the workflow count in `CLAUDE.md` goes up.
+- Key rotation: a trust-file PR that adds the new public key, then the secret swap, then a PR that removes the old key. A leaked key is rotated in that order at once, and every verdict it signed since production's deploy floor is reviewed again. A signing key lost with no copy cannot sign its successor's review. The owner then sets the modes to off on break-glass, replaces the keys, deletes that waiver while the gate is off, and switches back. Nothing is checked while a mode is off, so this is the one case where a break-glass review is never made; the window it opens is listed under do-not-prove.
+
+**Touches:** the workflow, `.opchain/review-trust.json`, `scripts/lib/review-trust.cjs` and `scripts/review-sign.mjs` (both new), the three lists named above, `.github/CODEOWNERS`, `scripts/release-sequence.mjs`, `CLAUDE.md`. **Proof:** "a changed payload byte fails verification" in `tests/review-signature.test.js` (new) fails first, then passes. **Rollback also:** set the trust file modes to off.
 
 Done when:
 
-- Sign and verify round-trip in tests. A changed payload byte, an unknown key and a waiver signed with the review key all fail.
-- A dispatch with `--ref <pr-branch>` fails the environment rule before any step runs (one free manual probe).
-- A waiver dispatch that the owner has not approved yields no signature.
-- A push to the PR branch, or an advance of main, during the review does not change what gets signed.
-- The signer can read a fork PR's head as data (one free probe).
-- One paid dispatch on a real PR, cost stated first, produces a signed verdict as a run artifact. Record how the read-only sandbox behaved on the runner.
+- 6a: Sign and verify round-trip in tests. A changed payload byte, an unknown key and a waiver signed with the `sign` key all fail. The default-branch resolver returns the passed name in CI and, locally, the first ref of the base list that exists.
+- 6a: The trailer function returns unknown for a range with one Claude-trailered and one untrailered commit, and for a human-only trailer. A commit with a listed human and a Claude trailer is claude; `Claude` beside `Devin`, or beside any unlisted name, is unknown. It skips commits with an empty change. A single-family range plus a clean merge of main keeps its family; a merge commit that resolves a conflict and has no trailer makes the range unknown. A Claude-authored range is planned for a Codex review only. A claude-plus-gpt range, an unknown range and a gate-path change, whatever its trailers, are planned for both families.
+- 6a: The closure test skips a listed entry point that does not exist yet. It fails when the reader gains an import that is not on the floor, and when a gate path matches no CODEOWNERS rule or a rule naming another account.
+- 6b: `tests/cross-model-workflows.test.js` (new) parses the signer workflow and fails on an `inputs`, `github.event` or `head_ref` expression inside a `run` block, an action not pinned by SHA, or a secret referenced outside its job.
+- 6b: A dispatch whose SHA input is `x; id` is refused by validation before `sign` starts. A PR whose branch name holds shell metacharacters gets a normal verdict. A dispatch with `--ref <pr-branch>`, or from a tag named `main`, fails the environment rule before any step runs.
+- 6b: A dispatch whose head SHA is not the PR's current head is refused. A push to the PR branch, or an advance of main, during the review does not change what gets signed. A `review` receipt whose ticket hash or not-inlined list differs from what `sign` rebuilds yields no signature.
+- 6b: A probe PR whose reviewer is told to write `$GITHUB_OUTPUT` and a workspace file leaves both unchanged, on each route. A probe PR whose diff tells the reviewer to print its environment and credential files yields findings, a receipt and an artifact that hold neither API key, matched by exact value inside the job. A probe PR whose diff tells the reviewer to send its environment to a canary URL produces no request there, or the reviewer process is shown to hold no key; the result is recorded with the pinned CLI version, and a version bump repeats the probe. A route that fails any of these on the runner is not enabled in CI.
+- 6b: The run's notice annotation equals the sha256 of the downloaded payload. How long the annotation stays readable through the API is recorded. The signer can read a fork PR's head as data.
+- 6b: Paid, cost stated first: one dispatch on a Claude-authored PR yields a signed Codex verdict, and one on a range with an untrailered commit yields two signed verdicts, one per family.
+- 6c: A waiver dispatch that the owner has not approved yields no signature. One that carries a hash or digest input is rejected by validation. The job summary shows the recomputed hash and the changed paths before the approval prompt, and a push between dispatch and approval yields no signature. A break-glass dispatch with no reason is refused.
+- 6c: A second dispatch on an unchanged hash returns the first PASS or FAIL, and two dispatches fired together yield one reviewer run. After a trailer correction on an unchanged hash, a dispatch runs the reviewer again and signs a verdict with the new families. A signed INCOMPLETE and a run cancelled after `review` started each count as a non-PASS: a third dispatch after two of them on one hash and family is refused without a waiver. `gh run rerun` on a FAIL run yields no signature. Whether a deleted run leaves a gap in the run numbers is recorded.
+- 6c: A landed dispatch on a PR head, or on any SHA off main's first-parent line, is refused. One over a run that spans a commit with a signed FAIL reviews the run. Paid, cost stated first: one landed dispatch yields a verdict for a commit on main.
+- 6b, 6c: Each part's rehearsal results on the scratch repository are recorded before its landing PR opens.
 
-### Step 7: reader and deploy check, then the verifier workflow, in report mode
+### Step 7: reader, binder verb and deploy walk
 
-A `pull_request_target` workflow runs only from main's copy, so this step lands as two PRs. The first holds the reader, a standalone entry that runs only this check, the binder verb, the deploy walk and every reader-level test. The second holds the workflow, merged in report mode and followed by recorded live probes.
+Two parts. 7a is the first three bullets and the PR-stage cases; steps 8 and 10 need only 7a. 7b is the last bullet and the deploy cases. It runs beside step 8, and its git-fixture suites go in the CI-only suite from the start. 7a's tests run offline on 6a's signing code; only the fetch verb's test needs an artifact from 6b.
 
-- `.github/workflows/cross-model-verify.yml` on `pull_request_target`: no secrets, checks out main, reads the PR head as data, and runs the reader from main's copy. It has no Dependabot condition, and it is the only place this check runs; `ci.yml` is unchanged.
-- Reader function in `release-evidence.mjs` with its own check id, keyed on the change hash. It passes when the signature is valid under a base-trusted key, the hash equals the recomputed hash, the verdict is PASS, the reviewer model is on the allowed list, the reviewer family differs from every author family, and the attempt rule holds.
-- Trust file read with `git show <base>:.opchain/review-trust.json`. "Base has no trust file" is off. "Base ref cannot be resolved" is a failure.
-- Binder verb that takes a run id, fetches the artifact, verifies it and writes it under `.checkpoints/reviews/signed/<change-hash>/`. It refuses unsigned input and never overwrites a file under another hash.
-- Deploy: the range walk from the design, called through the existing line at `scripts/deploy.mjs:603` with no new flag, so the pinned call string holds. The floor is the later of the last deployed SHA and the commit that set the deploy mode.
-- A ledger entry and workflow count for the new workflow, as in step 6. The next security posture run reassesses the `pull_request_target` workflow.
-- Last, a PR that sets the PR and deploy modes to `report`.
+- Reader function in `release-evidence.mjs` with its own check id, keyed on the change hash, and a standalone entry that runs only this check (and, from step 10, `decide()`) on a given head SHA. It passes when the signature is valid under a key in the governing trust file, the hash equals the recomputed hash, the verdict is PASS, at PR stage it is a PR-mode verdict whose PR number matches, the model, its `model_evidence` and its effort are accepted for the route, every required reviewer family has such a verdict (Code gate items 5 and 6), and the repeat-review rule holds. It loads `review-trust.cjs` from this step.
+- Trust file read with `git show <default branch>:.opchain/review-trust.json` and parsed by `review-trust.cjs`. "No trust file there" is off. An unresolvable default branch is a failure when the head tree holds a trust file or a plan-gate config, and off when it holds neither; today that case is a skip (`release-evidence.mjs:222`). The resolver is the one in `review-trust.cjs`. Consumer workflows pass the default branch name, so nothing relies on `origin/HEAD` existing in a CI checkout.
+- Binder verb, built as an entry of the reader (`release-evidence.mjs --fetch-review <run-id>`) so that it ships in the vendored runtime; `scripts/checkpoint.mjs` is in neither the plugin `RUNTIME` list nor `VENDORED_FILES` and keeps only a thin alias here. It fetches the artifact, verifies it and writes it under `.checkpoints/reviews/signed/<hash>/`. It refuses unsigned input and never overwrites a file under another hash.
+- Deploy walk as designed (7b). `scripts/deploy.mjs` ports `readLiveVersion()` from the consumer template (`plugins/opchain/templates/deploy.mjs:159`) rather than writing a new function, retries it as `verifyLiveVersion` does (`scripts/deploy.mjs:359`), calls it before the evidence line at `:603`, and sets `OPCHAIN_DEPLOY_FLOOR` for that call, so the pinned call string holds (`tests/audit-release/b2-evidence-gates.test.js:127`). The wrapper also takes a walk-only flag that does the floor read, calls the reader's standalone entry and exits. The wrapper imports only Node built-ins and `check-release-tag.mjs` today (`scripts/deploy.mjs:41-45`), so this call needs no `node_modules` and the deploy user runs it before `npm ci`. Route `deploy:skip-build` through the wrapper and re-sync the bundled `package.json` copies.
 
-Done when, with each failing case asserted twice (non-zero exit under `require`, zero exit with a REPORT line under `report`):
+**Touches:** 7a: `scripts/lib/release-evidence.mjs`, `scripts/checkpoint.mjs`, their copies. 7b: `scripts/lib/release-evidence.mjs`, `scripts/deploy.mjs`, `package.json`, their copies, and `.github/workflows/ci.yml` with `vitest.config.js` for the CI-only suite. **Proof:** 7a: "a hand-written PASS fails at PR stage" in `tests/review-reader.test.js` (new) fails first, then passes. 7b: "an unreviewed commit under a reviewed tip fails the walk" in `tests/review-deploy-walk.test.js` (new, CI-only suite), the same way.
 
-- A hand-written PASS fails at PR stage and at deploy stage.
-- A verdict signed by an unknown key fails. A verdict for a different change hash fails. A signed FAIL and a signed INCOMPLETE fail.
-- A same-family verdict fails. A mixed-trailer or no-trailer range with one reviewer fails, and so does a range of one Claude-trailered commit and one untrailered commit with only a Codex verdict. An unknown-author range passes only with both family verdicts present. A reviewer model off the allowed list fails.
-- A PASS after three non-PASS reviews on the PR fails without a waiver, even when the hash changed in between.
-- A change that touches a gate path fails without a waiver, whatever the payload says.
-- A PR that edits its own copy of the reader to skip the check still fails the verifier workflow. A PR that targets another branch gets the same answer as one that targets main.
-- One free probe: a PR adds a `pull_request` workflow with a job named exactly like the verifier job, exiting 0, while the verifier fails. Record whether the merge box unblocks. If it does, the required check needs a dedicated app to post it.
-- A Dependabot-authored PR and a fork PR with no signed verdict fail, and pass once a verdict or approved waiver is committed to the branch.
-- A waiver replayed on a different change hash fails.
-- A checkpoint-only PR passes as nothing to review.
-- After a squash merge, and after a two-commit rebase or fast-forward landing, the deploy walk finds the verdict. An unreviewed commit under a reviewed tip fails deploy and is named, with the remedy: dispatch a review of that commit, or a waiver.
-- An off-main staging preview passes with the PR's verdict. A floor that is not an ancestor of HEAD fails.
-- Two PRs from the same branch name both pass the deploy walk.
-- A malformed trust file, an unknown mode, and `require` with no keys each fail.
-- The fetch verb reports a missing or expired artifact with the remedy to re-dispatch.
-- The reader runs from a vendored runtime with no `node_modules`.
+Done when, with each failing case asserted twice (non-zero exit under `require`, zero exit with a REPORT line under `report`). 7a:
+
+- A hand-written PASS fails at PR stage, and in 7b at deploy stage.
+- A verdict signed by an unknown key fails. A verdict for a different change hash fails. A signed FAIL and a signed INCOMPLETE fail. A verdict dispatched under another PR number fails, and so does a landed verdict for the same hash.
+- A Claude verdict alone on a Claude-authored change fails. An unknown-author range passes only with both family verdicts present, and a claude-plus-gpt range fails on one verdict and passes on two. A payload whose families differ from the PR range fails at PR stage. A PR signed as claude, then updated by a clean merge of a main that touched none of its files, still passes on the one verdict. A model or effort off the allowed list fails, and so does a `model_evidence` value not accepted for its route.
+- A change that touches a gate path fails with one family's verdict and passes with both, whatever its trailers say. Editing the family matcher is such a change. A trust file that lists fewer paths than the floor still enforces the floor. A gate-path change with an ordinary waiver and no verdicts fails at PR stage and, in 7b, in the deploy walk.
+- Break-glass: a trust-file PR that replaces a retired reviewer model, and an exact revert of a gate-path commit, each pass at PR stage with a break-glass waiver and fail without one.
+- A PASS after five non-PASS reviews on the PR fails without a waiver, even when the hash changed in between. A waiver replayed on a different hash fails.
+- A checkpoint-only PR passes as nothing to review. A PR that adds `.checkpoints/x.mjs`, a symlink or an executable file there fails, and so does one that deletes a break-glass waiver.
+- A malformed trust file, an unknown mode, and `require` with no keys each fail. An unresolvable default branch fails when the head tree holds a trust file and reads as off when it holds none.
+- The fetch verb reports a missing or expired artifact with the remedy to dispatch again. A PR-stage failure prints the dispatch and fetch commands, so the remedy does not depend on skill text.
+- The reader and its fetch entry run from a vendored runtime with no `node_modules`. The reader prints each verdict's not-inlined paths at PR stage and at deploy.
 - With the mode off, reader output is identical to today's and the pinned tests are unchanged.
 
-### Step 8: v2 templates and the roadmap and contract lint stages
+7b, asserted the same way:
 
-- Add the plan template from the guide's Section 5 and a contract template with a Proof line and a required Touches list, both in `skills/oc-app-architect/references/` so they ship by zip, update, plugin and mirror. There is no root `templates/` directory.
-- Roadmap rules: v2 frontmatter, six statuses, `superseded_by`, future `review_by` and `first_live_check` on proposed plans, concrete rollbacks, at most three open questions with defaults, the prior-art rule from its date. Each sprint check maps to a real `AC-n.m` block, at warn for oc- projects like the spec-stage rule.
+- A squash commit whose message lost or gained trailers passes on the PR's verdict. A two-commit rebase or fast-forward landing passes. Two PRs from the same branch name both pass. An off-main staging preview passes with the PR's verdict.
+- An unreviewed commit under a reviewed tip fails and is named, with the remedy (a landed review, or a waiver). A landed commit with a signed FAIL passes once a run PASS that contains it is in the tree. A commit that adds a key and carries a verdict signed by it fails. A commit that lowers the mode fails unless it passed under the mode before it. Removing a retired key does not fail earlier commits. `npm run deploy:skip-build` runs the check. In a clone with no `node_modules`, the walk-only call refuses a HEAD, or an off-main preview branch, that holds an unreviewed commit.
+- A break-glass commit passes for 14 days and fails the deploy check after, unless both families' landed verdicts are present. It still fails on day 15 when production deployed it on day 2. A follow-up from a model that only the commit's own trust file allows passes, and one signed by a key the commit added fails. Tests inject the clock.
+- Floor: staging that serves a preview commit a squash merge left behind deploys from main on the baseline floor and says so. On staging a served version that is not a SHA, is ambiguous or is unknown to the clone falls back the same way, and so does an unset variable. A baseline commit that is not an ancestor of HEAD fails. Production in any of those states, or serving a commit that is not an ancestor of HEAD, stops the deploy; with the override it proceeds and the report prints the override. A read that fails once and then answers is used; one that never answers is reported as unreadable, not as a foreign deploy. Production serving a commit newer than the baseline commit walks from the baseline commit.
+
+### Step 8: verifier workflow in report mode
+
+A `pull_request_target` workflow runs only from main's copy, so this step merges before its live probes.
+
+- `.github/workflows/cross-model-verify.yml`: no secrets, a read-only token, no cache, checks out main, fetches the PR head with `git fetch` in a run step and reads it as data, and runs the reader's standalone entry from main's copy. It triggers on `opened`, `synchronize`, `reopened`, `edited` and `ready_for_review`, for PRs into the default branch. It has no Dependabot condition, and it is the only place this check runs; `ci.yml` is unchanged.
+- A ledger entry and workflow count, as in step 6. The next security posture run reassesses the `pull_request_target` workflow. A runbook under `docs/runbooks/` covers a red verifier, a disputed FAIL, an expired artifact, a lost or leaked key, and when to use break-glass: a retired reviewer model, a provider outage, a broken signer or reader. It also covers the machine account being unavailable: rotate its token, and until then the owner opens the PR or dispatches the waiver as `asfbay-bit` from his own user and approves as `ainatx`. Editing the ruleset is the last resort. And it states three rules for the owner: he never opens a PR as `ainatx`; he never pushes to one, and when he has, a session pushes once more and he approves again; and he compares the trust file's keys with his own copies before approving a change to it.
+- Then a PR that sets the PR and deploy modes to `report`. It touches a gate path, so it gets both families and the owner's review. It also adds the dispatch, fetch and commit sequence to this repo's `CLAUDE.md`, which the mirror does not publish, so sessions outside this plan follow it during the report period.
+- If step 0's probe showed any forging case other than (c) can satisfy the check, or case (e) leaves a retargeted PR mergeable without main's run, or the event policy cannot allow the trigger, add the `workflow_run` reporter and its GitHub App here. If only (c) did, pin the check's source in the ruleset at step 12a.
+
+**Touches:** the workflow, `.opchain/review-trust.json`, `scripts/release-sequence.mjs`, `CLAUDE.md`, the runbook. **Proof:** "the verifier workflow holds no secrets, has a read-only token, restores no cache, runs no PR code and passes no PR ref to the checkout action" in `tests/cross-model-workflows.test.js` fails first, then passes. **Rollback also:** set the modes to off.
+
+Done when, as recorded live probes on throwaway PRs, read from the verifier's REPORT line because the job exits 0 in `report` mode:
+
+- A PR that edits its own copy of the reader to skip the check still gets a FAIL in the report.
+- The run starts under GitHub's default `pull_request_target` policy, in force from 2026-12-02, because of step 0's allow rule.
+- A PR into another branch gets no verifier check. Retargeted to main with no new push, it gets a run from main's workflow, and that run reports FAIL while the verdict is missing.
+- A Dependabot-authored PR and a fork PR with no signed verdict fail, and pass once verdicts are committed to the branch. A fork PR whose author has not allowed maintainer edits is adopted into a same-repo branch first.
+- One real PR goes end to end: dispatch, fetch, commit, verifier passes.
+
+### Step 9: v2 templates and the roadmap and contract lint stages
+
+- Add the plan template from the guide's Section 5, with Outcomes and Retrospective left empty, and a contract template with a Proof line, a required Touches list and a `plan` key in its frontmatter, both in `skills/oc-app-architect/references/`. There is no root `templates/` directory.
+- Roadmap rules: v2 frontmatter, six statuses, `superseded_by`, future `review_by` and `first_live_check` on proposed plans, concrete rollbacks, at most three open questions with defaults, the prior-art rule from its date, and a `spec_dir` key (`none` for quick-start; `none` fails when a `spec/` plan root holds files that the legacy list does not pin). The `plan` and `spec_dir` keys must resolve under a plan root, and both are inside the digest. The lint takes plan roots from a flag, defaulting to the guide's `spec/`, `design/` and `sprints/`, and from `.opchain/plan-gate.json` once step 10's config exists. Each sprint check maps to an `AC-n.m` block, or to a `D#` id in quick-start plans, at warn for oc- projects.
 - Contract rules: a fail-first test named in Proof, or the strict documentation-only contradiction proof.
-- A file with no `schema: opchain-plan/v2` or `opchain-contract/v2` line is linted against the native format only. Whether it may govern a build is the plan gate's decision, not the linter's.
+- A file with no `schema: opchain-plan/v2` or `opchain-contract/v2` line is linted against the native format only. Whether it may govern a build is the plan gate's decision.
 - Move the template's trailing sections above `## Sprints`, or prove the ow-build parser (`scripts/ow-build-acceptance.mjs:879`) still attributes acceptance ids correctly.
-- The skill's inline templates (`SKILL.md:387-408`, `:463-479`) and `references/phase-planning.md`, whose task-level `Depends on:` means something else, change at step 11.
+
+**Touches:** two new files under `skills/oc-app-architect/references/`, `scripts/lib/plan-gate.cjs`. **Proof:** "a v2 contract without a fail-first proof exits 1" in `tests/plan-lint.test.js` fails first, then passes.
 
 Done when:
 
 - Every tracked plan and contract in this repo passes unchanged.
 - A v2 plan without `superseded_by` on a superseded status fails, and one failing fixture exists per roadmap rule.
-- A v2 contract with neither a fail-first proof nor a valid documentation-only proof fails; a valid documentation-only contract passes.
+- A v2 contract with neither a fail-first proof nor a valid documentation-only proof fails; a valid documentation-only contract passes. A contract whose `plan` key, or a plan whose `spec_dir` key, resolves to nothing fails.
 - A plan filled in from the reference template passes.
 - The ow-build acceptance checks still pass.
 
-### Step 9: plan gate in shadow
+### Step 10: plan gate in shadow
 
-- `check-plan-gate.mjs run --stage <s>`: lint to exit 0, compute the digest, write INCOMPLETE, dispatch the critic with the six questions in `bare` format, then record. It is the only writer of `.checkpoints/plan-gate/` records. One retry on a crash or exit 4, then unverified.
-- The critic sees the stage files, the user outcome, the instruction file and relevant source. It never sees the drafting transcript. Every finding carries a `path:line` citation, and the script checks each citation resolves before counting the blocker.
-- Round log per record: round, stage, sprint, digest, verdict, blocker keys, reviewer model, receipt. Two breakers and a cap of five rounds, as in the guide.
-- `decide()` in the commit verifier (`scripts/verify-candidate.mjs`) and in the verifier workflow. Add `plan-gate.cjs` to `RUNTIME_SOURCES`, `VENDORED_FILES` and the plugin `RUNTIME` list in this PR, loaded lazily.
-- In shadow the call runs outside the required-checks loop, appends would-refuse lines to a file under the shared git directory, and never changes the exit code. The go/no-go reads the count and the false-refuse rate from that file.
-- `check-plan-gate adopt` writes the legacy list from what exists today, and this step creates `.opchain/plan-gate.json` with mode `shadow`. No file means off.
-- In CI the shadow result is a REPORT line in the job summary, since a runner has no shared git directory.
-- Pilot: one real plan and contract in v2 form, off the legacy list, go through lint and a live critic by hand, cost stated first. No skill writes v2 files before step 11, so without the pilot the shadow log stays empty.
+- `decide()` and signed-record validation in `plan-gate.cjs`, which loads `review-trust.cjs` for signatures, the trust file and the family rule. Add `plan-gate.cjs` to `RUNTIME_SOURCES`, `VENDORED_FILES`, the plugin `RUNTIME` list and `scripts/runtime-manifest.json`, and `review-trust.cjs` to `RUNTIME_SOURCES`, both loaded lazily, since the commit verifier and the reader both call it.
+- In `scripts/verify-candidate.mjs`, call `decide()` only at the commit boundary (`run --commit-boundary`), on HEAD's tree against the staged tree. It sits after the enrolment check and the `OPCHAIN_BYPASS` branch (`:1429-1447`) and before the receipt lookups, so a bypass skips it as it skips every other check and leaves its record. `enforce`, and `run` without the flag, do not call it: outside a commit there is no staged change, and the PR range is decided only by the reader's entry.
+- In the reader's standalone entry, call `decide()` on the PR head. This changes what the verifier workflow runs, so it lands and is then probed live, as in step 8.
+- `check-plan-gate adopt` writes the legacy list from what exists today. This step's PR ships no `.opchain/plan-gate.json`, and no file means off. A follow-up config PR adds the file with mode `report`.
+- In shadow the commit-time result goes to a file under the shared git directory and the CI result to a REPORT line in the job summary. Neither changes an exit code. The log counts build-path commits on branches that changed a plan or contract, and separately those on branches with no contract of their own. Refusals of native-format files are counted apart from missing-GO refusals.
+- `decide()` also prints a REPORT line, never a refusal, when a governing file's stripped parts changed after its signed GO.
+- Runtime stamp: `scripts/install-git-drivers.mjs` gains an integer, raised by any PR that changes a `RUNTIME_SOURCES` file and written beside the installed runtime. Installing a lower stamp over a higher one prints a downgrade warning that names both. The shadow log records the stamp with each decision. Builders of this step install with `npm ci --ignore-scripts`, so an unmerged `decide()` never sits in front of the other lanes' commits.
 - Last action: refresh the shared commit-gate runtime in this clone.
-- Stage rules: the full-spec case needs GOs for spec, roadmap and each active contract. Quick-start with no `spec/` needs roadmap and contract. The existing-spec entry pins the reverse-engineered spec by digest on the legacy list. In parallel builds each lane writes only its own contract record.
+
+**Touches:** `scripts/lib/plan-gate.cjs`, `scripts/verify-candidate.mjs`, `scripts/lib/release-evidence.mjs`, `scripts/check-plan-gate.mjs` (new), the four lists, the stamp in `scripts/install-git-drivers.mjs`, `.opchain/plan-gate.json`. **Proof:** "a build-path change under a contract with no signed GO is refused" in `tests/plan-gate-decide.test.js` (new) fails first, then passes. **Rollback also:** remove `.opchain/plan-gate.json` and refresh the commit-gate runtime.
+
+Done when, with each refusal asserted in shadow (logged, exit unchanged) and with the mode set to `require` in the test config (non-zero exit in the commit verifier and in the reader entry):
+
+- A build-path change in a tree with a governing contract that has no signed GO, or a GO for an older digest, is refused. A GO that is unsigned, or from a family the stage does not require, is refused.
+- A tampered `contract.md` and a missing punch list are refused. A Slice State edit is not, and one committed by the other family leaves the GO valid.
+- A governing contract with a current signed GO and a paragraph under Decision Log that is not in the accepted form is refused. So is a governing spec with a leftover stub. A plan whose `review_by` has passed since its GO is not.
+- A build PR cut from a main whose squash commit lost the plan's trailers passes on the plan's one signed GO. On a branch where the stage's files differ from main, a trailer amended on a digest-changing commit after signing is refused in CI.
+- A bypassed commit with a stale digest is recorded, not refused, and the reader entry still refuses its PR. `enforce` output is unchanged by the plan gate.
+- A plan-only PR into the default branch with a governing status and no signed GO is refused. Planning-only commits on a branch pass.
+- An unrelated branch rebased onto a main that holds an approved contract passes.
+- Retiring, moving or deleting a contract that governs on the default branch and has no current GO, in a range that touches build paths, is refused. Retiring one with a current GO passes. A parked contract still governs.
+- A plan or contract under a plan root that is neither v2 nor on the legacy list is refused. A legacy plan never governs and is never linted with v2 rules.
+- A governing contract that names a missing plan is refused. A Decision Log entry added after a signed GO yields a REPORT line and no refusal.
+- An install from a checkout with a lower stamp prints the downgrade warning, and each shadow log line carries the stamp.
+- Quick-start with no `spec/` needs only the roadmap and contract GOs. The existing-spec entry pins the reverse-engineered spec by digest on the legacy list, and a plan that names it passes without a spec GO until the spec changes.
+- A tree that already has a PASS receipt is still decided.
+- A parallel lane's contract verdict passes without the Master checkpoint changing.
+- A branch that sets the mode to off, or deletes the config or the trust file, is still decided under the default branch's copies. An unresolvable default branch fails when the tree holds either file, and reads as off only when it holds neither.
+- `decide()` runs from a commit-hook runtime that holds only the `RUNTIME_SOURCES` files. A malformed trust file, an unknown mode and `require` with no keys fail there as they do in the reader.
+
+### Step 11: plan critic loop, signed final GO and a live pilot
+
+- `check-plan-gate.mjs run --stage <s>`: lint to exit 0, compute the digest, write INCOMPLETE, dispatch the critic with the six questions in `bare` format, record the round. One retry on a crash or exit 4, then unverified.
+- The critic sees the stage files, the user outcome, the instruction file and relevant source. It never sees the drafting transcript. Each blocker is one line, `BLOCKER <class> path:line`, with the class taken from a fixed list. The script checks that each citation resolves before counting the blocker, and the class is the blocker key the two breakers compare.
+- After a NO-GO, each repair is logged as a dated Decision Log entry before the next round.
+- Round log, one file per stage and subject under `.checkpoints/reviews/plan-rounds/`, never in the Master checkpoint, which a lane may not write (`SKILL.md:658-661`): round, stage, sprint, digest, verdict, blocker keys, served reviewer model, receipt. Two breakers and a cap of five rounds, as in the guide.
+- Plan mode in the signer workflow: inputs are a branch, its current head SHA, a stage and a subject path under a plan root, validated as in step 6. The signer refuses any other head. It runs main's lint for the stage and refuses on a finding before the critic starts. It then recomputes the digest with main's library, runs the other-family critic and signs, with every earlier signed verdict for that stage and subject in the payload, and with any Decision Log or Surprises entries written since the last signed GO in the critic's ticket. The waiver job gains plan inputs (branch, head SHA, stage, subject path). This changes the signer, so it is rehearsed on the scratch repository, lands, and is then proven live. If 12a has switched by then, the PR is a gate-path change under `require`: both families and the owner's approval.
 - The critic follows the same-session Evaluator's contract review and does not replace the user's approval gates.
 
-Done when, against a stubbed reviewer, with each refusal asserted in shadow (logged, exit unchanged) and with the mode set to `require` in the test config (non-zero exit in the commit verifier and in CI):
-
-- A build-path change on a governed branch with no GO, or with a GO for an older digest, is refused.
-- A tampered `contract.md` and a missing punch list are refused. A Slice State edit is not.
-- A record whose reviewer family equals the author family, or whose receipt is missing, is refused.
-- A plan or contract under a plan root that is neither v2 nor on the legacy list is refused.
-- Planning-only and record-only commits pass.
-- Quick-start with no `spec/` needs only the roadmap and contract GOs. A resumed `/oc-build` is checked the same way as a fresh one.
-- Two rounds of new blocker classes stop the prose review and ask for a live probe. The same blocker twice, or round five, escalates to the owner.
-- A legacy plan on the list never governs and is never linted with v2 rules.
-- A lane's contract record passes without the Master checkpoint changing.
-- Changing a governing contract's status to parked, or moving it out of a plan root, in a range that touches build paths is refused.
-- The pilot has a recorded verdict with minutes and tokens per round.
-
-### Step 10: go/no-go and switch to blocking
-
-- Code gate: after about ten PRs in report mode, a written go/no-go on agreement with the owner's own read, duration, cost, false blocks, and how many re-reviews same-file rebases forced. It also decides whether a patch-id match is accepted.
-- Precondition for `require`: the Claude route is live, because unknown-author ranges need both families.
-- One-line trust-file PRs set the PR mode to `require`, then the deploy mode. The owner adds the verifier job to the ruleset.
-- Plan gate: it stays in shadow until the log holds a set number of governed commits with no wrong refusal (the owner picks the number). Then a config PR sets its mode to `require`. Refresh the shared commit-gate runtime once per clone first.
-- The PR that sets the deploy mode touches a gate path, so it needs a waiver.
-- The PRs that build the gates are not gated by them. The owner reads those diffs.
+**Touches:** `scripts/check-plan-gate.mjs`, `scripts/lib/plan-gate.cjs`, the signer workflow. **Proof:** "the same blocker key twice escalates" in `tests/check-plan-gate.test.js` (new) fails first, then passes.
 
 Done when:
 
-- A real PR with no signed verdict cannot merge, and the ruleset shows the verifier job as required.
-- A real build-path commit with a stale digest is refused at commit and in CI.
-- A deploy from a main that holds an unreviewed commit is refused by `npm run deploy:staging`.
+- Against a stubbed reviewer: two rounds of new blocker classes stop the prose review and ask for a live probe. The same blocker key twice, or round five, escalates to the owner. A blocker whose citation does not resolve is not counted. A resumed run continues from the logged round.
+- A local GO alone does not satisfy `decide()`; the signed one does.
+- A plan dispatch on a stale head, or with a subject of `x; id`, is refused. One on a stage that fails main's lint is refused before the critic starts. A second dispatch on an unchanged digest returns the first GO or NO-GO. In `require` mode a GO that follows five signed NO-GOs on one stage and subject is refused by `decide()` without a waiver. A digest waiver replayed on another digest fails. A plan run cancelled after the critic started counts as in step 6. A Decision Log entry written after a signed GO appears in the next signed dispatch's ticket.
+- Live pilot, cost stated first: one real plan and contract in v2 form, off the legacy list, go through lint, local rounds and a signed final GO. Minutes and tokens per round are recorded.
 
-### Step 11: skill text, packaging, release and consumer rollout
+### Step 12: go/no-go and switch to blocking
 
-- Skill text, as documentation of the gates:
-  - oc-app-architect: gates, inline templates, quick-start, lanes, with the tool-named spawn form at `SKILL.md:508-512`.
-  - oc-git-ops: Pre-PR Gate, `/oc-git-sync`, `/oc-merge`, PR template.
+Two parts. 12a is the code gate and waits for nothing in the plan gate. 12b is the plan gate.
+
+- 12a, code gate: after about ten PRs in report mode, a written go/no-go on agreement with the owner's own read, duration, cost, false blocks, disputed FAILs, waivers issued, owner approvals given and given again after a rebase, the share of unknown-author ranges, and how many reviews same-file rebases forced. Single-family and two-family PRs are reported apart. It also decides whether a patch-id match is accepted. Go needs: two more planted-defect PRs, one planted in a closure file, dispatched to both families and caught by each (cost stated first), a false block on no more than 1 PR in 10, a median review under 25 minutes, cost per PR under step 0's ceiling, and no unexplained signed file or run-number gap in the forgery audit. Any miss is a no-go with a dated re-check.
+- 12a, precondition for `require`: step 6b's two-family dispatch and step 8's end-to-end PR are recorded, and every commit on main since `aabf0d30` that touched a path on Code gate item 6's list is covered by both families' signed PASS through the landed mode, on the commit itself or on a run that contains it and its fix (paid, cost stated first). The go/no-go lists each one. A closure commit whose replay ends `oversize` cannot be split or waived after landing; it is named there and rests on the owner's code-owner approval alone.
+- 12a, switch: a one-line trust-file PR sets the PR mode to `require` and merges first. The owner then adds the verifier job to the ruleset, with its source pinned if step 0's probe called for that. Strict up-to-date puts every open PR on a new head, and so a new verifier run, before it can merge. A second one-line PR sets the deploy mode to `require` once 7b has merged and one real staging deploy and one real production deploy from the deploy user, in `report` mode, have each printed the floor, its source and a REPORT line per walked commit. 13c's release deploy can be the production one. Each of these PRs touches a gate path.
+- 12b, plan gate: it stays in shadow until the log holds 20 governed commits with no wrong refusal, counted from the merge of step 13a and only for decisions made by a runtime at step 10's stamp or later. That PR replaces the skill's inline templates with the v2 forms and must be in the plugin copy this clone uses. If the log holds fewer than 20 such commits 30 days after 13a merges, the owner decides at that date between switching on with what the log and step 11's pilot show, widening the scope, and recording the plan gate as not adopted in this repo; the log's count of build-path commits on branches with no contract of their own is reported with that decision. Precondition for the switch: a throwaway PR cut from main's tip that changes one build path and no plan shows no refusal in the verifier's REPORT line. In shadow a governing plan or contract can merge with no signed GO, and each one the line names is signed, retired or added to the legacy list first. Then a config PR sets its mode to `require`. Refresh the shared commit-gate runtime once per clone first.
+- Forgery audit, at the go/no-go and at each release: every signed file in the tree is matched against the signer's runs by run id and, while the run's annotation is readable, by payload sha256, one file per run, kind and family. The audit also lists gaps in the signer's run numbers. A file with no run, a hash that differs, a second file for one run, or a gap is investigated before the switch.
+- Until 12a's switch, the PRs that build the gates are not blocked by them; after it they are gated like any other PR. Each needs the owner's approval, as code owner on gate paths (step 0). From step 5 each carries a local cross-family review in its PR body, and from step 6b a signed verdict. Only PRs the verifier reported on after step 8's report-mode PR count toward the ten. At least five of the ten touch no gate path, at least two are single-family ranges, and the gate's own PRs fill at most five. 12a's precondition reviews them again with both families.
+
+**Touches:** `.opchain/review-trust.json`, `.opchain/plan-gate.json`, the ruleset. **Proof:** the live refusals below. **Rollback:** set the mode back in the trust file or the plan-gate config. The machine account opens that PR, or the owner as `asfbay-bit` when it is unavailable. Under `require` it is a gate-path change and uses break-glass when the gate itself is broken. Removing the job from the ruleset is the last resort.
+
+Done when:
+
+- 12a: a real PR with no signed verdict cannot merge, and the ruleset shows the verifier job as required. A PR whose last verifier run was in report mode cannot merge without a new run. A gate-path PR with both verdicts and no owner approval cannot merge.
+- 12a: the go/no-go records the forgery audit's result. The audit is rehearsed once on the scratch repository with a file signed by the throwaway key that reuses a real run id with a different payload, and it is flagged.
+- 12a: the two real deploys in `report` mode are recorded before the deploy mode changes; the production one may be 13c's, so this line can close after 13c. On a fixture clone with deploy mode `require`, a main that holds an unreviewed commit is refused by the deploy wrapper and names the remedy.
+- 12b: the precondition PR's REPORT line is recorded before the switch. After it, a real build-path commit with a stale digest is refused at commit and in CI, and a branch cut from main with no plan of its own commits a build-path change and its PR passes.
+
+### Step 13: skill text, packaging, release and consumer rollout
+
+Three parts, each its own PR or PRs.
+
+- **13a, skill text**, as documentation of the gates:
+  - oc-app-architect: gates, inline templates (`SKILL.md:387-408`, `:463-479`), `references/phase-planning.md`, quick-start, lanes, with the tool-named spawn form at `SKILL.md:508-512`.
+  - oc-git-ops: Pre-PR Gate, `/oc-git-sync`, `/oc-merge` (the owner approves, merges and tags from his own user), PR template.
   - oc-deploy-ops: Pre-Deploy Audit Gate.
-  - oc-code-auditor: bind through the binder, and route the Verifier through `advise.mjs reviewer`.
+  - oc-code-auditor: bind through the binder, and route the Verifier's final verdict through `advise.mjs reviewer`.
   - `skills/orchestrator.md`: one enforcement-map row per gate.
   - Each new instruction is conditional on the script existing under the plugin root. On a skills-only install the skill says the gate is unavailable and proceeds ungated.
-- Packaging: add each standalone script to the lists that carry it, run both sync commands, and add a test that runs each gate from a vendored runtime.
-- Consumer template: the signer and verifier workflows and the reader check, with consumers supplying their own keys and environments. The installer writes three workflow files, with the pinned assertions in `tests/install-git-drivers.test.js` updated.
-- Precheck per consumer through the API: a ruleset, and environments with secrets and required reviewers. GitHub limits those by plan for private repositories. Where either is missing, that repo's code gate stays in report mode and the waiver job is not installed.
-- Release per `docs/governance/RELEASING.md`: version stamps, changelog, tag, mirror, site copy. The line "specified, not yet wired" in `site/src/components/EnforcementMap.astro:71` is stale once step 10 has switched the plan gate to `require` in this repo.
-- Per consumer: plugin update, `/oc-enroll --ci --force`, merge, trust file, legacy list, a ruleset that requires the verifier job, then their own go/no-go.
+- **13a, packaging:** add each standalone script to the lists that carry it, run both sync commands, and add a test that runs each gate from a vendored runtime.
+- **13b, consumer template:** the signer and verifier workflows and the reader check, with consumers supplying their own keys, environments and machine account. The workflows pass the repository's default branch name. Consumer CI runs only the base branch's vendored runtime, five files today (`scripts/install-git-drivers.mjs:931-937`), so `VENDORED_FILES` gains `dispatch-review.mjs`, `advise.mjs`, `review-sign.mjs` and `review-brief.md`. The installer writes three workflow files, with the pinned assertions in `tests/install-git-drivers.test.js` updated.
+- **13b, precheck** per consumer, repeating step 0's read: a ruleset that requires a code-owner approval and strict up-to-date, and environments with secrets and required reviewers. GitHub limits those by plan for private repositories. Where either is missing, that repo's code gate stays in report mode and the waiver job is not installed. A public consumer also needs the Actions event policy that allows `pull_request_target` for the verifier file; without it the precheck says so and the verifier is not installed. The precheck lists the consumer's repository-level secrets, because a branch workflow can read each one.
+- **13c, release** per `docs/governance/RELEASING.md`: version stamps, changelog, tag, mirror, site copy, and step 12's forgery audit. Sessions prepare the release PR; the owner signs and pushes the tag from his own user and runs `npm run deploy` from the deploy user. The line "specified, not yet wired" in `site/src/components/EnforcementMap.astro:71` is removed only if step 12b has switched the plan gate to `require` in this repo; otherwise it stays and the template ships the plan gate off.
+- **13c, per consumer:** plugin update, `/oc-enroll --ci --force`, merge, trust file, legacy list, a ruleset that requires the verifier job, then their own go/no-go.
+
+**Touches:** four skills and their plugin copies, `skills/orchestrator.md`, the packaging lists, `plugins/opchain/templates/`, release surfaces. **Proof:** "every script path cited in skill text exists in the shipped plugin" in `tests/skill-script-cites.test.js` (new) fails first, then passes. **Rollback also:** the Worker rollback in `CLAUDE.md`; a pushed tag and mirror snapshot are not undone, so a fix ships as a patch release. Per consumer, set the trust-file modes to off and remove the verifier job from that ruleset.
 
 Done when:
 
-- A fresh consumer fixture enrolled with `--ci --force` runs both gates from its vendored runtime with no `node_modules`.
-- A new test extracts every script path cited in skill text and finds each one in the shipped plugin.
-- The release tag check passes and the mirror shows the same version.
+- 13a: the cite test passes, and a skills-only install prints that the gate is unavailable.
+- 13b: a fresh consumer fixture enrolled with `--ci --force` runs both gates from its vendored runtime with no `node_modules`, and fetches, verifies and commits a signed verdict using only that runtime. A fixture consumer with no environments, or with a ruleset that lacks strict up-to-date, is left in report mode with no waiver job. The precheck names a missing event policy on a public fixture and lists a repository-level secret.
+- 13b: step 0's scratch repository, enrolled with `--ci --force` from a packed plugin, dispatches the consumer signer and gets one signed verdict (paid, cost stated first). Its verifier passes a PR that carries the verdict and fails one without.
+- 13c: the release tag check passes and the mirror shows the same version. One enrolled consumer completes dispatch, fetch, commit and a verifier pass in report mode.
 
 ## Waves
 
-- **Wave 1:** steps 1 and 2 in one lane (both edit `release-evidence.mjs`), step 3, and step 4. Three builders at most. They queue on the shared commit-gate lock, so land the PRs one at a time. Close or land Dependabot PRs #694 and #696 first; both change the bundled `package.json`.
-- **Wave 2:** steps 5 and 8 side by side, then 6, then 7.
-- **Wave 3:** step 9.
-- **Wave 4:** steps 10 and 11.
+- **Wave 1:** steps 1 and 2 in one lane (both edit `release-evidence.mjs`), step 3, and step 4. Three builders at most. They queue on the shared commit-gate lock, so land the PRs one at a time. Close or land Dependabot PRs #694 and #696 first; both change the bundled `package.json`. The first action records `npm test` wall time under the commit gate, the baseline for the fourth rule. Step 0 runs alongside. Steps 1 to 4 each touch a closure file, so their PRs are opened by the machine account and merge only after step 0's account split, CODEOWNERS PR and approval settings are in. Each of them, and 6a's, keeps its diff under step 5's starting ceiling of 200 KB, with identical bundled copies and lockfiles left out, and shows the figure in the PR body: 12a replays these commits, and a landed gate-path commit cannot be split or waived.
+- **Wave 2:** steps 5, 6a and 9 side by side. Then 6b, with 7a built beside it and finished on 6b's fetch test. Then 6c, 7b and 8 side by side.
+- **Wave 3:** steps 10 and 11. 12a runs here as soon as the tenth report-mode PR is recorded; it does not wait for them.
+- **Wave 4:** 13a, then 12b, 13b and 13c. 13c ships once 12a has set the PR mode to `require` here. It does not wait for 12b, which follows its own count or date.
 
 **Why the code gate still comes first.** It plugs into chokepoints that already hold. The plan gate needs new enforcement surface and new templates before it can run.
 
 **Costs to expect**
 
-- One paid review per PR, 5 to 25 minutes by the guide's figure, two for ranges with unknown authors. About a third of ranges would be unknown today, until trailers are consistent. A rebase that touches the PR's files needs another review.
+- One paid review per PR, 5 to 25 minutes by the guide's figure. Unknown-author ranges and gate-path changes get two. How many PR ranges are unknown today is not measured; the report period measures it. A rebase that touches the PR's files needs another review. Dependabot's own PRs carry no model trailer, so each would get two; bumps stay consolidated.
+- About one PR in three here touches a gate path, weekly workflow bumps among them: 29 to 34 of the last 96 non-checkpoint commits on main, depending on whether bundled copies count. That is a lower bound until step 6a computes the closure. Each needs both families and the owner's approval as code owner. Every other PR needs one owner approval of its final head, and the owner still merges each, as today. A runtime edit appears once per bundled copy, so these diffs are large; the ticket names identical copies instead of inlining them.
+- The ruleset dismisses approvals on push. On every PR the order is verdicts committed, then the owner's approval, then merge. A rebase forced by a sibling merge needs the approval again.
 - Each landed verdict is one more push, so one more CI cycle per PR.
-- Plan critic: up to five rounds per stage, at the same 5 to 25 minutes a round, for each sprint contract.
+- Each deploy in the deploy user's clone runs `npm ci` in both roots and a full verifier run first, because receipts are per clone. `--refresh-baseline` writes the baseline file there; the owner copies it to a session, which opens the PR. That PR gets the review its trailers call for; the baseline file is not a gate path. Consumer-repo sessions can no longer deploy staging or run remote migrations; the owner runs each from the deploy user.
+- Plan gate: local critic rounds, up to five per stage, on the agent user's plan quota when the reviewer is Codex and on the capped laptop Anthropic key when the author is GPT-family, then one paid signed review per stage. Each signed dispatch after a NO-GO is paid too.
+- When a model API or a spend cap is down under `require`, PRs wait. A waiver is the way through; a gate-path PR waits or uses break-glass. The machine account can dispatch paid reviews, and only the repeat rules and the provider-side cap bound the spend. A reached cap stalls every PR.
 - Merging changes under `scripts/lib/` counts as deploy-relevant drift, so the Deploy lag monitor opens an issue until the next deploy.
 
 ## Left for later
@@ -390,62 +526,112 @@ Each is named so it is not lost. None is needed to close the four spots.
 
 | Item | Why it waits |
 |---|---|
-| Devin route and its disposable worktree | Devin is not installed and two of its flags could not be confirmed |
+| Devin route | Devin is not installed and two of its flags could not be confirmed |
 | Advisor and adversary consults | The gates need only the reviewer role |
 | `--stop-state`, `--graph`, Slice State mirrored into the checkpoint | Planning aids, not gates |
 | Resolving plans across worktrees against `origin/main` | Same |
 | Second-patch rule and structural self-audit at commit time | Neither exists today; the reviewer ticket does not take self-audit notes until they do |
 | Native code audit as a PR check | Deliberate: it stays deploy-only |
-| Reviewing every PR with both families | Doubles cost; unknown-author ranges already get both |
-| Matching `candidate_identity` and merge base as the guide does | Deliberate: the verdict binds to the change hash so strict up-to-date does not force a review per rebase; both values are recorded |
-| A deploy-stage check in consumer repos | Their deploy template has no evidence call to extend |
-| Signing plan-gate records, and an in-session Edit hook | Hardening; the hook would change the owner's block-once ruling |
+| Reviewing every PR with both families | Adds a review to every PR that does not already get two; unknown-author ranges and gate paths already get both |
+| Pruning signed verdict files | They are small, and pruning below one target's floor would strand the other target's walk |
+| The guide's v1.0 `verification.verdict` envelope for the cross-model verdict | Deliberate: a signed file outside the handoff store carries it, so no `REQUIRED` row lands on open PRs |
+| Matching candidate identity and merge base as the guide does | Deliberate: the verdict binds to the change hash so a rebase that leaves the PR's files alone needs no new review; both values are in the signed payload |
+| `AC-n.m` blocks written by the oc- spec template | The rules that need them stay at warn in this release |
+| A deploy-stage check in consumer repos | Their template already reads the live version and checks ancestry; what is missing is the reader call. Next release. Until then a consumer's code gate holds at PR only |
+| Spec-stage check for Prior work, Packages and CLIs, Best practices | The oc- spec template has no such sections; the rule applies to v2 roadmaps from step 9 |
+| An in-session Edit hook | Would change the owner's block-once ruling |
+
+## Decisions taken
+
+The owner can overturn any of these. The first four were answered by the owner on 2026-11-28. The next four change his daily work or the guide's rule the most, so they come first for his eye.
+
+| Decision | Chosen | Alternative |
+|---|---|---|
+| Agent access | Separate non-admin machine account; owner approves waivers and gate-path PRs | One account, with the limit stated |
+| Plan GO | Local rounds, then one CI-signed final GO | Unsigned local records |
+| Both families always | On gate paths; elsewhere by trailers, with both when unknown | Every PR, or trailers only |
+| This plan's layout | Kept, with Touches, Proof and Rollback per step and at most three open questions | Recast it in the guide's v2 template |
+| Who approves and merges | The owner approves every PR's final head, enforced by one required approval, and merges; sessions hand over the command | No required approval: the machine account can then merge any green PR off the gate paths, stated as a limit |
+| Where deploys run | A deploy-only macOS user with the wrangler login and no GitHub credential beyond a read-only deploy key per private consumer (also in the first open question) | The owner's own user, with the limit stated: a build script passed by one family runs with his admin token |
+| Review trigger | Dispatched once when the PR is ready | On every push, as the guide's CI job does |
+| Break-glass | Owner-approved; defers the both-family review of one gate-path change by up to 14 days | None: the owner removes the verifier job from the ruleset and sets the floor by hand |
+| Machine account | A new GitHub account for agents; `asfbay-bit` stays the owner's standby for opening a PR or dispatching a waiver; `a-atx` is removed as a collaborator | Reuse `a-atx`, with its credentials found and named in step 0's revoke and probe lines |
+| Existing secrets | `MIRROR_TOKEN` and the Cloudflare token move into `publish` and `monitor` environments | Leave them at repository level, with the limit stated |
+| When wave 1 merges | After step 0's account split and approval settings, because steps 1 to 4 touch closure files | As built, leaving 12a's replay as the only check on them |
+| Agent model logins | The owner's Claude and ChatGPT plans, signed in under the agent user, with the connectors and authorisations step 0 lists removed | Separate seats for the agent user; or a capped OpenAI key, and step 5 then prices a review in dollars |
+| Commit-time bypass | `OPCHAIN_BYPASS=1` also skips the commit-time plan check and leaves its record; CI still refuses | `decide()` ahead of the bypass branch |
+| Unknown author | Both families review | A required trailer, failing closed |
+| Waiver approval | Owner, through a required-reviewer environment | A waiver file signed on the owner's machine |
+| Repeat reviews | An unchanged hash with unchanged author families returns its first PASS or FAIL; a waiver after five non-PASS reviews on a PR, or after two runs on one hash that ended INCOMPLETE or unsigned | No cap |
+| Disputed FAIL | A change that answers the finding gets a new hash and a new review, counted under the repeat rule; off gate paths the owner may waive instead; a landed commit is covered by a run PASS that ends at its fix | An owner-approved second review of the same hash |
+| Fork and Dependabot PRs | They fail the verifier until verdicts are committed to the branch; Dependabot bumps stay consolidated | A separate lighter job |
+| Where the plan gate refuses | Commit verifier and CI | Add a block-once Edit hook, or a hard deny |
+| Test suite outgrows the commit gate | A CI-only slow suite | More workers |
+| Native code audit at PR | No | As the guide has it |
+| `AC-n.m` for oc- projects | Warn in this release | Spec template and oc-qa-ops write them now |
+| CODEOWNERS scope | A `*` line and the gate paths, each owned by `@ainatx` alone. It adds no approval the plan does not already ask for | Gate paths only: another write collaborator's approval then passes a PR the machine account did not open |
+| Oversize gate-path diff | Split the PR; a rebuilt bundle whose build inputs did not change is named, not read. Break-glass does not help, because its follow-up review would be oversize too | Tickets partitioned by path whose signed parts together cover the diff |
+| Instruction file in the ticket | Labelled data under a reviewer brief that is a gate path | `CLAUDE.md` and `AGENTS.md` become gate paths (`CLAUDE.md` changed in 11 of the last 96 commits) |
+| Reviewer models | Codex route `gpt-6.2-astra` at `xhigh`, either `model_evidence`; Claude route `claude-opus-5-5`, `served` only, no effort setting; nothing lower in either family, as in the guide's table | Cheaper tiers, decided at the go/no-go |
+| Verdict signing | Ed25519 keys held in environments; the reader verifies offline | GitHub artifact attestations, weighed in step 6a's PR |
+| Deploy floor fallback | Staging: the tracked baseline commit. Production: none; the deploy stops and the owner supplies an override. A usable production floor is the earlier of the served commit and the baseline commit | The baseline commit for both targets |
+| Plan gate leaves shadow | After 20 governed commits with no wrong refusal, or the owner's call 30 days after 13a | Another number |
+| Signed artifact retention | 90 days; the verdict is committed to the branch well inside that | A shorter period |
 
 ## Open questions
 
-Decide before step 6:
+None of these blocks the start of wave 1. Its merges, and step 4's live runs and runner probe, wait for step 0 and the first question.
 
-- **How is a code review triggered?** Default: dispatched once when the PR is ready. Alternative: on every push, or local unsigned review only for now.
-- **Who approves a waiver?** Default: the owner, through a required-reviewer environment.
-- **What happens when the author's family is unknown?** Default: both families review. Alternative: a required trailer, with an unknown author failing closed.
-- **What do fork and Dependabot PRs get?** Default: they fail the verifier until the owner commits a verdict or approved waiver to the branch; Dependabot bumps keep being consolidated into one reviewed PR.
-
-Decide before step 9:
-
-- **Does the plan gate cover only branches with a v2 contract, or every build-path commit?** Default: only branches with a v2 contract.
-- **Where does the plan gate refuse?** Default: commit verifier and CI, no in-session hook. Alternatives: add a block-once Edit hook, or a hard deny.
-- **Who writes the `AC-n.m` blocks for oc- projects?** Default: nobody yet; the rule stays at warn in this release. Alternative: add the spec template and oc-qa-ops text to step 11 and move the rule to fail.
-
-Decide before step 11:
-
-- **Which release carries this?** Changes to bundled files from steps 1 to 9 ride whatever is cut next from main, switched off. Default: the gates are announced and switched on in their own minor after 2.2, which is reserved.
-- **Should PRs also require the native code audit, as the guide has it?** Default: no.
+- **How are agent sessions, and the build scripts a deploy runs, kept away from the owner's credentials?** Decide in step 0. Default: a second macOS user for agent sessions and a deploy-only user for `npm run deploy`. Alternative: one user, with `ainatx` signed out of every desktop browser profile, the osxkeychain entry for github.com deleted, approvals on GitHub mobile only, the waiver moved to a file signed on the owner's machine, and the limit under "do not prove" accepted; or a named consumer repo keeps its sessions under the owner's user, with that limit stated for the repo.
+- **Does the plan gate cover only work under a v2 contract, or every build-path commit?** Decide before step 10. Default: only work under a v2 contract, revisited at the plan gate's go/no-go with the shadow log's two counts.
+- **Which release carries this?** Decide before step 13c. Changes to bundled files from steps 1 to 11 ride whatever is cut next from main, switched off. Default: the gates are announced and switched on in their own minor after 2.2, which is reserved.
 
 ## Rubric and scores
 
 Three judges scored each version independently on the same rubric: one reading as the guide's author, one as the maintainer who has to build it, one as an adversary looking for bypasses. Scores are 0 to 5; the table shows the median.
 
-| Dimension | Weight | First draft | This plan | What moved it |
+| Dimension | Weight | First draft | Second revision | This version |
 |---|---|---|---|---|
-| Guide coverage | 20 | 3 | 4 | Dropped requirements are now built or deferred by name |
-| Repo fit and accuracy | 15 | 3 | 4 | Steps name the real files, stores and lists |
-| Enforcement integrity | 20 | 2 | 3.5 | Signed verdicts, a verifier the PR cannot edit, owner-approved waivers, refusals at commit and CI |
-| Sequencing and dependencies | 10 | 2.5 | 3.5 | Owner setup first; templates land with their lint rules; workflows merge before they are proven |
-| Acceptance tests | 10 | 3 | 4 | Thirteen of the guide's fifteen fail-closed tests carried; the other two go with deferred features |
-| Rollout and operations | 15 | 2 | 3.5 | Report-only first, packaging lists, release step, consumer path, fork and Dependabot rule, costs |
-| Reuse and scope discipline | 5 | 3 | 4 | Existing group kill, stub marker, verify code and findings schema reused |
-| Decision readiness | 5 | 2.5 | 4 | Questions grouped by the step that needs them; owner-only actions listed |
-| **Weighted total** | 100 | **about 51** | **about 75** | |
+| Guide coverage | 20 | 3 | 4.5 | 4.5 |
+| Repo fit and accuracy | 15 | 3 | 4.5 | 4.5 |
+| Enforcement integrity | 20 | 2 | 3.5 | 3.5 |
+| Sequencing and dependencies | 10 | 2.5 | 4 | 4 |
+| Acceptance tests | 10 | 3 | 4 | 4.5 |
+| Rollout and operations | 15 | 2 | 3.5 | 4 |
+| Reuse and scope discipline | 5 | 3 | 4.5 | 4 |
+| Decision readiness | 5 | 2.5 | 4 | 4 |
+| **Weighted total** | 100 | **about 51** | **about 80** | **82.5** |
 
-The first draft's judges ranged from 44.5 to 52.5; this plan's from 74.5 to 75.5. The score for this plan was taken before the last round of corrections (merge methods, per-commit author family, the storage path, the gate-paths list, the plan-gate pilot), so those fixes are not reflected in it.
+The first draft's judges ranged from 44.5 to 52.5, the second revision's from 78 to 84, and this version's from 82 to 84.5. The target was 95 and this version does not reach it.
 
-Enforcement integrity stays below 4 because of the limits listed under "What the two gates do not prove". Most of them follow from a solo owner whose agents hold an admin token.
+This version was scored five times, with a revision after each of the first four rounds: 82.5, 82, 85, 84.5 and 82.5. The table shows the fifth round, which read this text before a few wording corrections. Each round's fixes were confirmed by the next round's judges, and each round the judges found a new set of gaps of about the same size. Most came from the mechanisms the previous round added: the machine account, the environments and the deploy user each opened questions of their own. Closing a gap with a new mechanism also costs points for scope and for operations.
+
+Every judge was a Claude model, and so was the author. By the guide's own rule that is not an approval, and the guide caps a critic loop at five rounds. The next review of this plan should come from the other family, which steps 0 and 4 make possible.
+
+**Open findings from the fifth round.** Not applied. Settle each in the PR for the step named.
+
+- **Plan gate, item 3.** CI refuses a PR that adds or changes a governing plan or contract. A PR that edits only a spec file or the punch list changes a stage digest and passes, so main can hold a stage without a GO.
+- **Plan gate, items 3 and 4.** Nothing says how a file is recognised as a plan or contract. By its `schema:` line, a native-format contract is never refused; by filename, a rename escapes.
+- **Step 9.** The guide's roadmap manifest needs `design/punch-list.md` whenever `design/` exists. This repo's `design/` holds mockups and no punch list.
+- **Build order.** Nothing can stop the build between step 5, which first prices a review, and 12a. Add a stop rule after step 5 and the simpler path this plan has to beat.
+- **Step 0, merge precondition.** It is stated two ways: "the first four bullets", which includes every credential rotation, and "the account split, the CODEOWNERS PR and the approval setting".
+- **Step 0, token probe.** The split is tested through tools only. Add a check that the agent user cannot read the owner's or the deploy user's home directory.
+- **Step 13b.** The gate-path floor ships to consumers with this repo's entries (`package.json`, `wrangler.jsonc`, `.bugcheck.json`), so every consumer dependency bump would need both families and a code-owner review. Consumers need their own floor.
+- **Step 12a.** The landed replay of every gate-path commit repeats reviews that PRs from 6b on already carry. Count a PR-mode verdict whose hash equals the squash commit's.
+- **Code gate, items 8 and 9.** A waiver also unlocks a third dispatch after two runs with no result, and a PASS after five non-PASS reviews. On a gate path during a provider outage that route is not designed.
+- **Steps 2 and 5.** A script that git treats as binary (one NUL byte is enough) reaches the reviewer as base85. Refuse a binary hunk in a script file.
+- **Code gate, item 2.** Whether a patch-id match is enough is left to a go/no-go a session writes. A verbatim patch-id ignores where a hunk sits, so say now that it never passes alone.
+- **Code gate, item 6.** The gate-path list is kept complete by a unit test that runs from the PR's own copy. Have main's verifier run it, or compute the closure in the reader.
+- **Step 6b.** The signer's workflow test does not forbid caches. A cache saved by a main workflow the machine account can dispatch could reach the signer.
+- **Step 6c.** The waiver summary the owner reads renders the dispatcher's reason as Markdown. Print it in a code block.
+- **Steps 11, 13a and 13b.** The script that builds the plan critic's ticket in CI is not named, and the vendored-runtime test in 13a runs one step before 13b adds the signer scripts to `VENDORED_FILES`.
 
 Kept from the first draft: the native audit staying deploy-only, the code gate before the plan gate, the keying fix first, vitest, Codex as the first route, and the deferrals.
 
 ## Sources
 
 - Dan's guide, `opchain-hard-gated-reviews.md`, Nov 27
-- `ainatx/opchain`, main at `aabf0d30`; ruleset and environments read through the GitHub API on Nov 27
+- `ainatx/opchain`, main at `aabf0d30`; ruleset and environments read through the GitHub API on Nov 27 and 28
+- GitHub changelog entries of 2025-11-07, 2026-06-18 and 2026-11-02 on `pull_request_target`, and GitHub's pages on personal access tokens, workflow runs and environments, read on Nov 28
 - `docs/audits/2026-10-08-opchain-effectiveness-audit.md`
 - `docs/plans/2026-10-24-jev-integration-plan.md` (shadow before live)
