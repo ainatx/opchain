@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-07T00:00:00Z",
-  "updated_at": "2026-10-20T04:13:44.237Z",
-  "phase": "build",
-  "step": "release-2.1-orchestration",
+  "updated_at": "2026-11-30T21:31:43.443Z",
+  "phase": "plan",
+  "step": "v22-grok-spec",
   "status": "in_progress",
-  "progress_summary": "v2.1 ow- family orchestration (Generator/Evaluator loop). Merged: OW-02 ow-build 1.0.0, OW-03 ow-tools 1.1.x, OW-08 ow-start 1.1.x, OW-04 ow-uat 1.0.0/1.0.1 + ow-tools 1.2.0 (#634,#635), scope change to ten skills (#633), OW-09 ow-research 1.0.0 + ow-build-plan 1.1.0 P5 (#636, PASS r2 7.4 under the eval cap). In flight: OW-05 ow-documentation 1.0.0 + P3 as ow-build-plan 1.2.0 (built, security review B- with 5 MEDIUM being fixed before evaluation round 1); OW-09 follow-up PR (M3, m1-m10, R3-01, permanent plants, ow-uat 1.0.2 4111 test card). Owner 2026-10-19: commit lane (one agent tests during a gate run); gate budget 600s and vitest maxWorkers 3 after the suite outgrew 300s. EN-01/EN-02 go/no-go 2026-10-27; WEB-01 held on #620.",
+  "progress_summary": "v2.2 is now 'opchain optimized for Grok' (owner 2026-11-30). Discovery complete and approved: Grok Build reads the opchain plugin by default but the commit gate fails open there (tool_name is run_terminal_command), SessionStart stdout and UserPromptSubmit additionalContext are discarded, so session state and the Jev route line are lost. Scope A+B+C per docs/plans/2026-11-30-grok-optimization-scope.md; the ow- family release is postponed indefinitely (its 2.1 sprint rows are blocked). Next: /oc-spec, A1 (hook envelope + gate fixtures) first.",
   "progress_table": [
     {
       "id": "v20-spec",
@@ -118,37 +118,62 @@
     {
       "id": "v21-ow-sprint-1",
       "label": "Sprint 1: ow-build-plan 1.0.0 (eval r4 PASS 7.3; PR open)",
-      "status": "in_progress"
+      "status": "blocked"
     },
     {
       "id": "v21-ow-sprint-2",
       "label": "Sprint 2: ow-build 1.0.0",
-      "status": "not_started"
+      "status": "blocked"
     },
     {
       "id": "v21-ow-sprint-3",
       "label": "Sprint 3: ow-uat 1.0.0",
-      "status": "not_started"
+      "status": "blocked"
     },
     {
       "id": "v21-ow-sprint-4",
       "label": "Sprint 4: ow-handoff 1.0.0",
-      "status": "not_started"
+      "status": "blocked"
     },
     {
       "id": "v21-ow-sprint-5",
       "label": "Sprint 5: distribution and integrity",
-      "status": "not_started"
+      "status": "blocked"
     },
     {
       "id": "v21-ow-sprint-6",
       "label": "Sprint 6: real use and the 2.1.0 cut (incl. Experimental router section)",
-      "status": "not_started"
+      "status": "blocked"
     },
     {
       "id": "v21-track-e",
       "label": "Track E: enforcement + Jev router (JEV session; E0 merge now, E1/E2 measurement)",
       "status": "in_progress"
+    },
+    {
+      "id": "v22-grok-discovery",
+      "label": "v2.2 Grok: discovery + scope (docs/plans/2026-11-30-grok-optimization-scope.md)",
+      "status": "complete"
+    },
+    {
+      "id": "v22-grok-discovery-gate",
+      "label": "* v2.2 Grok discovery approval (owner 2026-11-30: A+B+C, replaces 2.2, Stop-hook channel)",
+      "status": "complete"
+    },
+    {
+      "id": "v22-grok-spec",
+      "label": "v2.2 Grok spec (/oc-spec): A1 gate envelope first",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-spec-gate",
+      "label": "* v2.2 Grok spec approval",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-sprint-plan",
+      "label": "v2.2 Grok sprint plan (/oc-roadmap)",
+      "status": "not_started"
     }
   ],
   "context_primer": {
@@ -177,7 +202,8 @@
       "Time-tracking Sprint 2 owner-authorized replay 2026-09-27: corpus format fixes and actual timing documented; seven prices confirmed; 56 repository-days verify with zero unpriced usage. Incremental collector timing still exceeds <1s, so final acceptance is not claimed. Validation uses isolated private data and zero hourly rates.",
       "Time-tracking Sprint 2 owner-authorized replay 2026-09-27: corpus format fixes and actual timing documented; seven prices confirmed; 56 repository-days verify with zero unpriced usage. Owner accepted the measured incremental timing deviation and authorized Signed-off-by: Aidan Elsesser <admin@opchain.dev> for the squash merges on 2026-09-27. Validation uses isolated private data and zero hourly rates.",
       "2026-09-27: time-tracking Sprint 3 contract established at docs/plans/time-tracking/sprints/sprint-3/contract.md; resume authorized. Build on codex/time-tracking-sprint-3; no release or merge. Owner dogfood details pending.",
-      "2026-09-27: time-tracking Sprint 3 implementation PASS (8/10 each dimension), 146 time tests, 99.74% library lines; CLI review/edit/amend/add/approve/export/today/nudge/spotcheck and private Markdown complete. Manual entries preserved on re-draft; cross-client allocation check before approval/export. Owner dogfood pending; merges resumed by owner after v2.0.4. No hooks installed or real billing approved."
+      "2026-09-27: time-tracking Sprint 3 implementation PASS (8/10 each dimension), 146 time tests, 99.74% library lines; CLI review/edit/amend/add/approve/export/today/nudge/spotcheck and private Markdown complete. Manual entries preserved on re-draft; cross-client allocation check before approval/export. Owner dogfood pending; merges resumed by owner after v2.0.4. No hooks installed or real billing approved.",
+      "2026-11-30: v2.2 becomes 'opchain optimized for Grok' (owner, AskUserQuestion): scope A (Grok Build runtime parity: hook envelope fix for the fail-open commit gate, oc-update --target=grok, /install flow, acceptance script) + B (oc-grok-api skill, Grok cost tiers, agent-forge reference, hosted-MCP-via-xAI test) + C (Grok evaluator/reviewer lane). The ow- family release 2.2 was reserved for is postponed indefinitely (OPCHAIN_SHIP_WORK stays unset). Grok injection channel: Stop-hook additionalContext continuation (over the recommended when-to-use + AGENTS.md). Scope doc: docs/plans/2026-11-30-grok-optimization-scope.md."
     ],
     "generated_files": [
       "site/src/blog/2026-06-25-v1-6-the-instrumented-pipeline.md",
@@ -216,7 +242,8 @@
       "docs/plans/time-tracking/README.md",
       "docs/plans/time-tracking/sprints/sprint-3/contract.md",
       "docs/plans/time-tracking/sprints/sprint-3/eval-round-1.md",
-      "docs/plans/time-tracking/sprints/sprint-3/eval-round-2.md"
+      "docs/plans/time-tracking/sprints/sprint-3/eval-round-2.md",
+      "docs/plans/2026-11-30-grok-optimization-scope.md"
     ],
     "user_preferences": [
       "Picks options when given clear choices; comfortable with 'go with defaults'.",
@@ -228,10 +255,10 @@
   },
   "blockers": [],
   "next_actions": [
-    "Land the gate-budget PR (timeout_ms 600000, maxWorkers 3), then the OW-09 follow-up PR",
-    "OW-05: security fixes and re-check, then evaluation rounds and landing",
-    "After OW-05 lands: OW-06 (ow-handoff) build; draft OW-10 (ow-draft) and OW-11 (ow-vendor-eval) contracts",
-    "v2.2 note: trim ow-build-plan body toward 4,100 tokens (4,353 with P5+P3)"
+    "/oc-spec for v2.2 Grok: start with A1 (hooks/lib/envelope.cjs, accept run_terminal_command, failClosed on the gate, Grok-envelope fixtures in test-gate.cjs)",
+    "Decide A4 wording (orchestrator §3 runtime glossary vs dual-naming) after the A5 route eval on Grok Build",
+    "Re-point the 2.2 site/changelog surfaces staged for the ow- family at the Grok release (docs/plans/2026-10-09-v2.1-site-update.md, ow- sprint plan)",
+    "Run grok plugin validate plugins/opchain and grok inspect --json in a consumer repo (owner laptop; Grok login is theirs)"
   ],
   "skill_state": {
     "feature": {
@@ -668,5 +695,5 @@
       "action": "Quick-feature: v2.0 asset hotfix (favicon, fallback OG card, architecture shade) on claude/v2-asset-hotfix after v2.0.0 shipped without it"
     }
   ],
-  "record_updated_at": "2026-10-20T04:13:44.237Z"
+  "record_updated_at": "2026-11-30T21:31:43.443Z"
 }
