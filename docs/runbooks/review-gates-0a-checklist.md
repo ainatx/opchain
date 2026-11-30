@@ -21,11 +21,12 @@ For every case, record:
 - [ ] Create a **public scratch repository** under the owner's user account. Copy this repo's tree into it so `ci.yml` and `lighthouse.yml` run every required check.
 - [ ] Add `asfbay-bit` as a write collaborator. It stands in for the machine account.
 - [ ] Add a `dependabot.yml` with one outdated dependency.
-- [ ] Add CODEOWNERS, and a ruleset that requires one approval.
+- [ ] Add CODEOWNERS. Section 3's no-bypass ruleset holds the approval and code-owner rules.
 - [ ] Create a **public scratch store repository** with no collaborators. Give it a ruleset that blocks force pushes and deletion.
 - [ ] Create a **throwaway GitHub App** with Checks, Contents and Pull requests write. Install it on those two repositories only.
-- [ ] Create the `check` environment and give it the App's id and private key.
-- [ ] Create the `review` environment and give it a pilot OpenAI key and a pilot Anthropic key. Set a low provider-side cap on each.
+- [ ] Create the `check` and `review` environments. Limit each to the selected branch `main`, with administrator bypass off (plan, Trust roots item 3), **before** storing any secret in them.
+- [ ] Give `check` the App's id and private key.
+- [ ] Give `review` a pilot OpenAI key and a pilot Anthropic key. Set a low provider-side cap on each.
 - [ ] Make a second capped Anthropic key for local rounds.
 - [ ] Create a **throwaway macOS user** for laptop review calls. It holds only that route's login and that key.
 - [ ] Record that Grok is deferred (decided 2026-11-29): the Grok route is "not tried".
@@ -41,7 +42,9 @@ For every case, record:
 
 ## 3. Required check and positive control (session)
 
-- [ ] Add a scratch ruleset that requires `cross-model-review`, with `integration_id` set to the App's ID.
+- [ ] Add the two scratch rulesets from the plan's Code gate item 4, before any merge probe:
+  - **Update restriction:** restricts updates to `main`, with the App as its only bypass actor.
+  - **No-bypass ruleset:** has no bypass actor. It requires `cross-model-review` with `integration_id` set to the App's ID, plus every check `ci.yml` and `lighthouse.yml` post, one approval, and code-owner review.
 - [ ] Add a scratch workflow on the default branch that posts the check and runs the scratch serializer and `merge`. Put the fault points in this copy only.
 - [ ] **Head A in progress:** the App's merge is refused.
 - [ ] **Head A succeeds:** the App merges.
