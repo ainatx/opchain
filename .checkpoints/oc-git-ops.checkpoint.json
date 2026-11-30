@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-01T16:58:00Z",
-  "updated_at": "2026-11-11T03:18:23.839Z",
-  "phase": "pr-open",
-  "step": "repo-cleanup-2026-11-10",
-  "status": "in_progress",
-  "progress_summary": "2026-11-09: merged #681 (Lighthouse fork-comment fix, squash dcb19d8a), #680 (managed AGENTS.md section by dag618, squash b392ac37) and #682 (release v2.1.1, landed as a fast-forward of main to 2d22e630 because the signed tag v2.1.1 had been pushed on the PR head before the merge). Tag v2.1.1 is signed, on origin and an ancestor of main; check-release-tag PASS from main.",
+  "updated_at": "2026-11-30T21:42:20.048Z",
+  "phase": "build",
+  "step": "commit-v22-grok-scope",
+  "status": "complete",
+  "progress_summary": "2026-11-30: /oc-commit on claude/opchain-grok-optimization-8f6aa3 landed 7a478073 (docs(plans): scope v2.2 'opchain optimized for Grok' + oc-app-architect discovery checkpoint); the enrolled hook verified staged candidate b2d4d6f6d481 after npm ci --ignore-scripts (root + site) in the fresh worktree. No PR requested. The earlier #651 Astro-group note stands.",
   "progress_table": [
     {
       "id": "v1.9-release-pr",
@@ -162,9 +162,8 @@
   },
   "blockers": [],
   "next_actions": [
-    "Owner merges #686 (human DCO squash), then fast-forward the main checkout",
-    "#651 astro group: land with the Astro migration, not alone",
-    "Local worktree sweep: 49 worktrees, 13 with dirty files; main checkout 13 behind origin/main with 85 dirty paths"
+    "When the owner asks: /oc-git-sync to open the v2.2 Grok scope PR (docs path: /oc-docs pr then /oc-repo verify)",
+    "#651 astro group: land with the Astro migration, not alone"
   ],
   "skill_state": {
     "current_branch": "claude/competent-raman-864dee",
@@ -793,5 +792,5 @@
       ]
     }
   },
-  "record_updated_at": "2026-11-11T03:18:23.839Z"
+  "record_updated_at": "2026-11-30T21:42:20.048Z"
 }
