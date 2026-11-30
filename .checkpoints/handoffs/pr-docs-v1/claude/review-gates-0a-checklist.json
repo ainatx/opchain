@@ -1,0 +1,20 @@
+{
+  "id": "oc-docs-forge-pr-docs-v1-d24246585007",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-11-30T20:44:43.955Z",
+  "verified_at": "2026-11-30T20:44:43.955Z",
+  "producer": {
+    "skill": "oc-docs-forge",
+    "run_id": "pr-docs-v1-2026-11-30T20:44:43.955Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:d242465850077770c1b8ecfee4ce965b26fb6fa109ff87bff0b761ec925dc7b7"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-docs-v1",
+    "scope": "Docs-only PR: adds docs/runbooks/review-gates-0a-checklist.md, a checkbox runbook of step 0a in docs/plans/2026-11-27-review-gates-build-plan.md; no runbooks index exists to update; no README, changelog or skill doc affected"
+  }
+}
