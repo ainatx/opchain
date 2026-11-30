@@ -110,8 +110,10 @@ node scripts/checkpoint.mjs handoff oc-docs-forge --policy pr-docs-v1 --verdict 
 #   The candidate is HEAD's git_tree_projection (tree minus .checkpoints/), exactly what
 #   `node scripts/lib/release-evidence.mjs --print-candidate --json` prints. pr-docs-v1 and
 #   pr-readiness-v1 go to .checkpoints/handoffs/<policy>/<branch>.json (re-binding on the
-#   branch overwrites that file); the others into the skill's checkpoint, where re-binding
-#   the same candidate replaces the earlier entry. --json prints the handoff, candidate and file.
+#   branch overwrites that file); the others into the skill's checkpoint, one entry per
+#   policy per candidate: re-binding the same candidate under the same policy replaces the
+#   earlier entry, and another policy's entry stays (the reader selects by policy).
+#   --json prints the handoff, candidate and file.
 
 # The release PR prunes the store: every handoff file not bound to its own candidate goes.
 node scripts/checkpoint.mjs prune-handoffs [--dry-run] [--json]
