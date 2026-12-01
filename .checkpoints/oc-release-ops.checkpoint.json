@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-01T02:39:16.084Z",
+  "updated_at": "2026-12-01T16:26:23.483Z",
   "skill": "oc-release-ops",
   "phase": "release_pr",
-  "step": "v2.1.2-release-pr-open",
+  "step": "v2.1.2-tagged",
   "status": "in_progress",
-  "progress_summary": "v2.1.2 \"Hooks that read Grok Build\" release PR in preparation (2026-11-30): patch with the shared hook envelope reader (Grok Build camelCase + run_terminal_command), the fail-closed legacy gate (GATE-13, 386 fixtures under both envelopes) and the #685 lock-file fix; 36 skills 2.1.1 → 2.1.2 with every pinned surface. Prior release v2.1.1 shipped 2026-11-09 (084b5826 live on staging and production).",
+  "progress_summary": "v2.1.2: PR #702 merged as 1ffcc9ef, signed tag v2.1.2 pushed 2026-12-01 (registry publish run in progress). Next: owner runs npm run deploy:staging from a checkout at origin/main, then npm run deploy, then baseline refresh.",
   "progress_table": [
     {
       "id": "scope",
@@ -115,7 +115,7 @@
     "current_release": {
       "semver": "2.1.2",
       "theme": "Hooks that read Grok Build",
-      "phase": "release_pr",
+      "phase": "staging",
       "started_at": "2026-11-30",
       "shipped_at": null,
       "plan": "docs/plans/2026-11-30-grok-optimization-scope.md §A1 (work item A1 of the 2.2 Grok scope, shipped first as a patch)",
@@ -129,7 +129,20 @@
         685,
         702
       ],
-      "envelope_facts": "Grok envelope is camelCase (toolName, toolInput, sessionId, transcriptPath optional); matcher Bash fires on run_terminal_command; all Grok hook failures fail open, only an explicit deny blocks (xai-org/grok-build 10-hooks.md, claude_alias.rs, config.rs RawHandler ignores unknown keys; read 2026-11-30)."
+      "envelope_facts": "Grok envelope is camelCase (toolName, toolInput, sessionId, transcriptPath optional); matcher Bash fires on run_terminal_command; all Grok hook failures fail open, only an explicit deny blocks (xai-org/grok-build 10-hooks.md, claude_alias.rs, config.rs RawHandler ignores unknown keys; read 2026-11-30).",
+      "release_pr": {
+        "state": "merged",
+        "merge_sha": "1ffcc9efaaef94e76cb981a570450b7f4e3e427e",
+        "merged_at": "2026-12-01T07:10:54Z",
+        "merged_by": "ainatx"
+      },
+      "tag": {
+        "name": "v2.1.2",
+        "target": "1ffcc9efaaef94e76cb981a570450b7f4e3e427e",
+        "signed": true,
+        "pushed_at": "2026-12-01T07:30:00Z",
+        "registry_publish_run": "https://github.com/ainatx/opchain/actions/runs/46691067220"
+      }
     },
     "prior_release": {
       "semver": "2.1.1",
@@ -297,7 +310,7 @@
       "prod_health": "d4f926b"
     }
   },
-  "record_updated_at": "2026-12-01T02:39:16.084Z",
+  "record_updated_at": "2026-12-01T16:26:23.483Z",
   "pm_deferred_actions": [
     {
       "id": "deferred-2026-09-21T19:53:16Z-7f2f",
