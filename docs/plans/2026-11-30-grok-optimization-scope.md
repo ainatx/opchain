@@ -247,7 +247,8 @@ coverage anywhere (0 mentions).
 Release shape (owner decision, 2026-11-30): **this work is the 2.2 release.** The
 ow- family release that 2.2 was reserved for is postponed indefinitely; `OPCHAIN_SHIP_WORK`
 stays unset and no ow- output ships. All three targets (A, B, C) are in scope. The
-commit-gate envelope fix (A1) lands first inside that cut because the current state is a
+commit-gate envelope fix (A1) does not wait for that cut: it ships first, on its own, as a
+**2.1.2 patch** (owner decision, 2026-11-30, second round), because the current state is a
 silent fail-open on a runtime that reads our plugin by default.
 
 ---
@@ -277,7 +278,11 @@ silent fail-open on a runtime that reads our plugin by default.
 |---|---|---|
 | Scope | **A + B + C** | Runtime parity, `oc-grok-api` + cost tiers + agent-forge reference + hosted-MCP-via-xAI test, and the evaluator/reviewer lane including the `grok-build-plugin-cc` reviewer field. |
 | Ship vehicle | **Replaces 2.2; the ow- release is postponed indefinitely** | 2.2 = "Grok" instead of the ow- family. RELEASING §2a's ow- gating stays as is (nothing ships). The 2.2 site/changelog surfaces prepared for ow- need re-pointing (see `docs/plans/2026-10-09-v2.1-site-update.md` and the ow- sprint plan for what was staged). |
-| A2 channel | **Stop-hook continuation** | Session state and the next-skill pointer travel on Grok's `Stop` `additionalContext`, which keeps the agent working another round (8 per turn max; filter `reason == "end_turn"`; check `stopHookActive`). This makes next-skill *act* rather than display. The `when-to-use` generator is still worth doing for routing because Stop fires after the turn, not before it; the spec must say which of the two carries the route line. |
+| A2 channel | **Stop-hook continuation + `when-to-use` frontmatter** | Session state and the next-skill pointer travel on Grok's `Stop` `additionalContext`, which keeps the agent working another round (8 per turn max; filter `reason == "end_turn"`; check `stopHookActive`). This makes next-skill *act* rather than display. Because Stop fires after the turn, the first prompt of a session gets no route line from it; the generated `when-to-use` frontmatter on every skill (read by Grok at load) covers that first turn. No `AGENTS.md` change (second-round decision, same day). |
+| A1 timing | **2.1.2 patch first** | The envelope lib, `failClosed` on the gate and the Grok-envelope fixtures in `test-gate.cjs` ship as a patch release ahead of the 2.2 spec work. The gate is the one enforcement mechanism and it is fail-open on Grok Build today (second-round decision). |
 | A4 wording | not decided | Default to the runtime glossary in orchestrator §3 unless the A5 eval shows Grok ignores the Claude tool names. |
+| Scope PR | ainatx/opchain#700 | Squash auto-merge once CI is green. The 2.2 `/oc-spec` runs in a fresh session after it merges. |
 
-Next: `/oc-spec` for 2.2 "Grok", starting with the stack/branch decision for A1.
+Next: A1 as the 2.1.2 patch (`/oc-spec` scoped to the hook envelope, then the usual patch
+cut), then `/oc-spec` for 2.2 "Grok" (the rest of A, then B, then C) in a new session once
+#700 has merged.
