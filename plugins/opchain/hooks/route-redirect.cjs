@@ -40,6 +40,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const dispatch = require("./lib/route-dispatch.cjs");
+const { readEnvelope } = require("./lib/envelope.cjs");
 
 const TRANSCRIPT_TAIL_BYTES = 2 * 1024 * 1024;
 const LOG_TAIL_BYTES = 512 * 1024;
@@ -150,19 +151,17 @@ function reasonFor({ skill, args, cls }) {
 function main() {
   const env = process.env;
   if (env.OPCHAIN_ROUTE_REDIRECT === "0") return;
-  let input;
-  try {
-    input = JSON.parse(fs.readFileSync(0, "utf8"));
-  } catch {
-    return;
-  }
-  if (!input || input.tool_name !== "Bash" || !input.tool_input) return;
-  const command = input.tool_input.command;
+  // Claude Code sends `tool_name: "Bash"`; Grok Build sends `toolName:
+  // "run_terminal_command"` for the same matcher (lib/envelope.cjs). This hook
+  // nudges, so an envelope it cannot read still allows.
+  const envelope = readEnvelope();
+  if (!envelope.ok || !envelope.isShell || envelope.command === null) return;
+  const command = envelope.command;
   if (!redirectClasses(command).length) return; // cheap exit: nearly every Bash call
   const logFile = env.OPCHAIN_ROUTE_LOG || path.join(os.tmpdir(), "opchain-route-log.jsonl");
   const logRecords = parseJsonLines(tailLines(logFile, LOG_TAIL_BYTES));
-  const transcriptRecords = input.transcript_path ? parseJsonLines(tailLines(String(input.transcript_path), TRANSCRIPT_TAIL_BYTES)) : [];
-  const sessionId = input.session_id ? String(input.session_id) : null;
+  const transcriptRecords = envelope.transcriptPath ? parseJsonLines(tailLines(envelope.transcriptPath, TRANSCRIPT_TAIL_BYTES)) : [];
+  const sessionId = envelope.sessionId;
   const d = decide({ command, sessionId, logRecords, transcriptRecords });
   if (d.action === "allow") return;
   try {

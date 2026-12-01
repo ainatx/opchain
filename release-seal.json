@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2.1.1",
+  "catalogVersion": "2.1.2",
   "generation": 1,
   "publisherWorkflowSha256": "8bc8136d5f1560663f684fb292f343e91dfcbdcbb84dc0de3b348f5ba45f10ff",
-  "serverJsonSha256": "ef599265d145f28f4b90d33a72668bec67f8aebf91f46fdc219c703791f72714"
+  "serverJsonSha256": "47435aaf5e83058185e26dfee529b5cc64731aa91076fde804e091b5700f4c14"
 }

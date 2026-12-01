@@ -11,10 +11,46 @@ contract another skill depends on → called out as **BREAKING**. The on-disk
 checkpoint `protocol_version` is tracked separately (see
 `oc-checkpoint-protocol/SKILL.md`).
 
-## [Unreleased]
+## [2.1.2] — 2026-11-30 — "Hooks that read Grok Build"
+
+Two fixes and no new capability: the plugin's hooks read the hook input that
+Grok Build writes, and the legacy commit gate fails closed on input it cannot
+read. Back-compatible with 2.1.1; no migration required. This is work item A1
+of the 2.2 "opchain optimized for Grok" scope
+(`docs/plans/2026-11-30-grok-optimization-scope.md`), shipped ahead of that
+release by owner decision (2026-11-30).
 
 ### Fixed
 
+- **Every hook reads Grok Build's envelope.** Grok Build (xAI's coding agent)
+  loads Claude-format plugins unchanged, maps a `matcher: "Bash"` to its own
+  `run_terminal_command`, and writes the hook stdin in camelCase (`toolName`,
+  `toolInput`, `sessionId`, `transcriptPath`, the last sent only sometimes).
+  Every opchain hook read the snake_case keys alone, and the two PreToolUse
+  hooks compared `tool_name` with `"Bash"` and returned on anything else, so
+  under Grok Build the router redirect never fired and the legacy commit gate
+  allowed every commit. One shared `hooks/lib/envelope.cjs` now reads both
+  runtimes' envelopes once, treats `Bash` and `run_terminal_command` as the same
+  shell tool, and reports the runtime (`claude`, `grok`, `unknown`).
+  `pre-commit-gate.cjs`, `route-redirect.cjs`, `session-state.cjs`,
+  `next-suggestion.cjs` and `route-prompt.cjs` read through it; `hooks.json` is
+  unchanged. What still does not reach the model on Grok Build (SessionStart
+  stdout, an allowing UserPromptSubmit hook's `additionalContext`) is 2.2 work.
+  Scope note: the live commit boundary in an enrolled repository is the Git
+  pre-commit verifier that `/oc-enroll` installs, which runs under any agent and
+  was never open on Grok Build; the PreToolUse `pre-commit-gate.cjs` has been
+  unregistered since 1.9.2 (installs on 1.9.1 or earlier still run it), and it
+  is the hook the 2026-11-30 scope audit measured.
+- **The legacy commit gate fails closed on an envelope it cannot read.** Empty
+  or non-JSON stdin, a JSON value that is not an object, a tool name neither
+  runtime uses, or a shell call with no command string now denies with a
+  one-line reason (GATE-13); each was an allow before, under "malformed harness
+  input is not the user's problem", which is the GATE-03 hole in another shape.
+  A recognised non-shell tool still allows. Every gate fixture now runs under
+  both envelopes (183 cases → 386, plus 20 cases on the envelope itself). No
+  `failClosed` key goes into `hooks.json`: Grok Build has no such hook field
+  (it records a crashed hook and proceeds; only an explicit deny blocks a tool
+  call), and Claude Code's `onFailure: "block"` belongs on a registered gate.
 - **Checkpoint lock files no longer reach git in consumer repositories.** Every
   mutating checkpoint verb (`update`, `done`, `reset`, `handoff`, `acceptance`)
   leaves a zero-byte `.checkpoints/<skill>.checkpoint.json.lock` on disk. This

@@ -109,6 +109,7 @@ const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
 const dispatch = require("./lib/route-dispatch.cjs");
+const { readEnvelope } = require("./lib/envelope.cjs");
 
 const BUDGET_MS = 8000;
 const OUTCOME_BUDGET_MS = 300;
@@ -128,14 +129,13 @@ const LOG_TAIL_LINES = 200;
 const started = Date.now();
 const env = process.env;
 
-let input = {};
-let rawInput = "";
-try {
-  rawInput = fs.readFileSync(0, "utf8");
-  input = JSON.parse(rawInput || "{}");
-} catch {
-  input = {};
-}
+// One reading of stdin for Claude Code (snake_case) and Grok Build (camelCase);
+// see lib/envelope.cjs. (Grok discards an allowing UserPromptSubmit hook's
+// additionalContext, so the route line does not reach the model there yet;
+// reading its envelope keeps the log and the outcome window correct.)
+const hook = readEnvelope();
+const input = hook.input || {};
+const rawInput = hook.raw; // forwarded verbatim to the detached scorer below
 
 // Leading desktop `<system-reminder>` blocks are stripped first (they are not the
 // human's words), and a brief from another session is reduced to its `Task:`
@@ -165,7 +165,7 @@ try {
   prompt = "";
   body = "";
 }
-const sessionId = input.session_id ? String(input.session_id) : null;
+const sessionId = hook.sessionId;
 const promptHash = dispatch.promptHash(body);
 const logFile = env.OPCHAIN_ROUTE_LOG || path.join(os.tmpdir(), "opchain-route-log.jsonl");
 const mode = env.OPCHAIN_ROUTE_MODE === "live" ? "live" : "shadow";
@@ -235,8 +235,8 @@ function parseJsonLines(lines) {
 let transcriptCache;
 function transcriptRecords() {
   if (transcriptCache !== undefined) return transcriptCache;
-  const tp = input.transcript_path;
-  transcriptCache = tp && typeof tp === "string" ? parseJsonLines(tailLines(tp, TRANSCRIPT_TAIL_BYTES)) : [];
+  const tp = hook.transcriptPath;
+  transcriptCache = tp ? parseJsonLines(tailLines(tp, TRANSCRIPT_TAIL_BYTES)) : [];
   return transcriptCache;
 }
 
@@ -277,7 +277,7 @@ if (!injecting && env.OPCHAIN_ROUTE_DETACHED !== "1" && env.OPCHAIN_ROUTE_SYNC !
 // still closes the previous prompt's window (an envelope never does). Only a session that already has a
 // routing record (so: an opchain project with routing on) gets an outcome.
 function recordPreviousOutcome() {
-  if (!sessionId || !input.transcript_path) return;
+  if (!sessionId || !hook.transcriptPath) return;
   const deadline = Date.now() + OUTCOME_BUDGET_MS;
   const lines = tailLines(logFile, LOG_TAIL_BYTES).slice(-LOG_TAIL_LINES);
   let prev = null;
@@ -360,7 +360,7 @@ if (thresholds.context) {
 if (prompt.length < MIN_FOLLOWUP_CHARS) silent();
 if (thresholds.context && prompt.length < MIN_PROMPT_CHARS && !conversation.assistant_last) silent();
 
-const cwd = input.cwd && typeof input.cwd === "string" ? input.cwd : process.cwd();
+const cwd = hook.cwd || process.cwd();
 
 const syncDeadline = started + SYNC_BUDGET_MS;
 

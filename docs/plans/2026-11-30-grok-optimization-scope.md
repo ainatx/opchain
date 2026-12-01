@@ -96,6 +96,13 @@ this is the first eval to run, not something to assume either way.
   (GATE-01…11 all re-run under the camelCase payload).
 - Note Grok's `permission_mode` values (`default|auto|plan|bypassPermissions`); any
   check for `acceptEdits` never matches.
+- Correction from the 2.1.2 build (2026-11-30): Grok's envelope is camelCase
+  (`toolName`, `toolInput`, `sessionId`), not a snake_case alias, and `failClosed`
+  is not a Grok hook field (every Grok hook failure is fail-open; only an explicit
+  deny blocks). The patch reads both shapes and fails closed in the script;
+  `hooks.json` is unchanged. `pre-commit-gate.cjs` has been unregistered since
+  1.9.2; the live boundary is the Git pre-commit verifier, which Grok never bypassed.
+  Shipped as v2.1.2 "Hooks that read Grok Build".
 
 ### A2. Replace the two lost injection channels (design decision, then code)
 

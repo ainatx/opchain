@@ -225,7 +225,7 @@ const plannedReleaseGroups: PlannedGroup[] = [
           aria-selected="true"
           tabindex="0"
         >
-          Just Released <span class="tab-count">26 shipped</span>
+          Just Released <span class="tab-count">27 shipped</span>
         </button>
         <button
           class="tab-btn tab-btn--next"
@@ -274,7 +274,7 @@ const plannedReleaseGroups: PlannedGroup[] = [
         >
           <span class="hero-chevron" aria-hidden="true">▶</span>
           <span class="hero-badge">latest release</span>
-          <span class="hero-ver">v2.1.0 → v2.1.1 · Nov 05 – Nov 09, 2026</span>
+          <span class="hero-ver">v2.1.0 → v2.1.2 · Nov 05 – Nov 30, 2026</span>
           <span class="hero-title">Enforcement and Jev</span>
           <span class="hero-desc">A check at each place the dev pipeline&rsquo;s work goes through, so its handoffs hold, and the TypeSafe Jev model behind the skill router and three evaluated uses. The skill router stays an experimental preview.</span>
         </button>
@@ -300,6 +300,25 @@ const plannedReleaseGroups: PlannedGroup[] = [
               <li class="horizon-item"><div class="horizon-meta"><span class="horizon-title">More Jev uses, evaluated and not wired in <span class="tag tag--warn">eval only</span></span><p class="horizon-blurb">A shared Jev client and a registry of uses, each scored against a labelled set before it is used for anything: outcome judgement, PR-docs completeness (36 of 38 live) and feedback triage (22 of 24 live, every security report caught). One use is live behind a flag that is off: with <code>platform.security.feedback-triage</code> and the <code>TYPESAFE_API_KEY</code> Worker secret set, a roadmap request that reads as a security report is filed privately instead of as a public issue; <a href="/privacy">/privacy</a> says what is sent.</p></div></li>
             </ul>
                         <div class="compat-box"><strong>Upgrading from 2.0:</strong> re-run <code>/oc-enroll</code> for the post-commit and pre-push hooks (<code>/oc-enroll --ci --force</code> refreshes the runtime and brings the per-branch evidence store). <strong>Breaking:</strong> the deploy wrapper needs <code>--prod</code> for production; no environment variable selects it. The router is off without a key. <a href="/install#update">Upgrade notes</a></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- v2.1.2 — the plugin's hooks read Grok Build's envelope; the legacy commit gate fails closed (A1 of the 2.2 Grok scope, shipped early). Deep-linkable from #v2-1-2. -->
+      <article class="rel-card" id="v2-1-2" data-card>
+        <button class="rc-row" type="button" aria-expanded="false" aria-controls="v2-1-2-body" data-disclosure-toggle>
+          <span class="rc-toggle" aria-hidden="true">▶</span>
+          <span class="rc-meta">
+            <span class="rc-head"><span class="ver-pill ver-pill--past">v2.1.2 patch</span><span class="rc-title">Hooks that read Grok Build</span><span class="rc-date">Nov 30, 2026</span></span>
+            <span class="rc-summary">Grok Build loads the opchain plugin unchanged but writes its hook input differently; every hook now reads both runtimes, and the legacy commit gate fails closed on input it cannot read.</span>
+          </span>
+        </button>
+        <div class="card-body" id="v2-1-2-body" data-disclosure-body inert>
+          <div class="card-body-inner">
+            <div class="tag-row"><span class="tag">hooks</span><span class="tag">Grok Build</span><span class="tag">commit gate</span><span class="tag">back-compatible</span></div>
+            <p>Grok Build (xAI&rsquo;s coding agent) maps a <code>Bash</code> hook matcher to its own <code>run_terminal_command</code> and writes the hook input in camelCase. Every opchain hook read the snake_case keys alone, and the two PreToolUse hooks returned on any tool that was not named <code>Bash</code>, so under Grok Build the router redirect never fired and the legacy commit gate allowed every commit. One shared envelope reader now serves both runtimes; <code>hooks.json</code> is unchanged. The live commit boundary in an enrolled repository is the Git pre-commit verifier, which runs under any agent and was never open.</p>
+            <p>The legacy gate now denies, with a one-line reason, on input it cannot read: empty or non-JSON stdin, a tool name neither runtime uses, or a shell call with no command string. Every gate fixture runs under both envelopes. Also in this patch: checkpoint lock files no longer reach git in consumer repositories. What still does not reach the model on Grok Build (session-start output, the route line) is 2.2 work.</p>
+            <div class="compat-box"><strong>Back-compatible with v2.1.</strong> No migration required.</div>
           </div>
         </div>
       </article>

@@ -171,8 +171,34 @@ function mkRepo(opts = {}) {
   return dir;
 }
 
-function run(command, cwd, toolName = "Bash", extraEnv = {}) {
-  const payload = JSON.stringify({ tool_name: toolName, tool_input: { command }, cwd });
+// ── envelope shapes (GATE-13) ───────────────────────────────────────────────
+// Claude Code writes the hook envelope in snake_case; Grok Build loads the same
+// plugin and writes camelCase, naming the tool its own way (`matcher: "Bash"`
+// fires on `run_terminal_command`, and that is the name in the envelope; no
+// `transcriptPath`). Every case runs under both, so a parser fix cannot land
+// for one runtime only. "grok-snake" is the alias shape the 2026-11-30 scope
+// doc assumed (snake keys, Grok tool name); the gate must read it too.
+const GROK_TOOL = { Bash: "run_terminal_command", Read: "read_file" };
+const SHAPES = {
+  claude: (toolName, command, cwd) =>
+    JSON.stringify({ session_id: "s-claude", hook_event_name: "PreToolUse", tool_name: toolName, tool_input: { command }, cwd, permission_mode: "default" }),
+  grok: (toolName, command, cwd) =>
+    JSON.stringify({
+      hookEventName: "pre_tool_use",
+      hook_event_name: "PreToolUse",
+      sessionId: "s-grok",
+      cwd,
+      workspaceRoot: cwd,
+      permissionMode: "default",
+      toolName: GROK_TOOL[toolName] || toolName,
+      toolInput: { command },
+      timestamp: "2026-11-30T00:00:00Z",
+    }),
+  "grok-snake": (toolName, command, cwd) => JSON.stringify({ session_id: "s-grok", tool_name: GROK_TOOL[toolName] || toolName, tool_input: { command }, cwd }),
+};
+
+function run(command, cwd, toolName = "Bash", extraEnv = {}, shape = "claude") {
+  const payload = typeof shape === "function" ? shape(toolName, command, cwd) : SHAPES[shape](toolName, command, cwd);
   // Scrub gate-relevant ambient vars (OC-04 r2): OPCHAIN_GATE=1 exported in a
   // dev/CI shell would flip the "unenrolled repo" case to DENY and falsely red
   // the suite — the exact non-hermeticity this harness exists to prevent.
@@ -534,20 +560,65 @@ const cases = [
   ["GIT_DIR=… git commit", `GIT_DIR=/x/.git ${GC} -m x`, clean, "DENY", "Bash", {}, /could not tell which repository/],
 ];
 
+// GATE-13 — the envelope itself. Before 2.1.2 the gate compared `tool_name` with
+// "Bash" and allowed anything else, so Grok Build's `toolName:
+// "run_terminal_command"` allowed every commit, and so did stdin it could not
+// parse ("malformed harness input is not the user's problem"). A gate that
+// allows what it did not understand is GATE-03 in another shape: every one of
+// these DENYs was an ALLOW. The payload is given as a function so the shape is
+// visible in the case; `failed` holds a FAIL verdict, so a read envelope denies
+// for the verdict, and the reason regex pins that the ENVELOPE was the cause.
+const raw = (text) => () => text;
+const envelopeCases = [
+  // the three cases the 2.1.2 patch exists for
+  ["grok: commit is gated", `${GC} -m x`, failed, "DENY", "Bash", {}, /verdict/, "grok"],
+  ["grok: non-git command allowed", "ls -la", failed, "ALLOW", "Bash", {}, null, "grok"],
+  ["unknown envelope denied", `${GC} -m x`, failed, "DENY", "Bash", {}, /does not recognise the hook input/, raw(JSON.stringify({ hello: "world" }))],
+  // the shape the scope doc assumed: snake keys carrying Grok's tool name
+  ["grok-snake: commit is gated", `${GC} -m x`, failed, "DENY", "Bash", {}, /verdict/, "grok-snake"],
+  ["grok-snake: non-git allowed", "ls -la", failed, "ALLOW", "Bash", {}, null, "grok-snake"],
+  // a Grok PASS repo still allows: the fix reads the envelope, it does not tighten the verdict
+  ["grok: clean PASS, bound", `${GC} -m x`, clean, "ALLOW", "Bash", {}, null, "grok"],
+  ["grok: cwd read from camelCase", `${GC} -m x`, failed, "DENY", "Bash", {}, names(failed), (t, c) => SHAPES.grok(t, c, failed)],
+  // recognised non-shell tools allow under both runtimes; an unknown tool does not
+  ["grok: read_file tool", GC, failed, "ALLOW", "Read", {}, null, "grok"],
+  ["grok: ask_user_question tool", GC, failed, "ALLOW", "ask_user_question", {}, null, "grok"],
+  ["unrecognised tool name", GC, failed, "DENY", "Frobnicate", {}, /does not recognise the hook input/, "claude"],
+  ["unrecognised tool, grok shape", GC, failed, "DENY", "frobnicate", {}, /does not recognise the hook input/, "grok"],
+  // stdin the gate cannot read
+  ["empty stdin", "", failed, "DENY", "Bash", {}, /could not read the hook input/, raw("")],
+  ["stdin is not JSON", "", failed, "DENY", "Bash", {}, /could not read the hook input/, raw("{ not json")],
+  ["stdin is JSON null", "", failed, "DENY", "Bash", {}, /could not read the hook input/, raw("null")],
+  ["stdin is a JSON array", "", failed, "DENY", "Bash", {}, /could not read the hook input/, raw("[1,2]")],
+  ["stdin is a JSON string", "", failed, "DENY", "Bash", {}, /could not read the hook input/, raw('"Bash"')],
+  // a shell call with no command string
+  ["Bash with no tool_input", "", failed, "DENY", "Bash", {}, /found no command string/, raw(JSON.stringify({ tool_name: "Bash", cwd: failed }))],
+  ["Bash with a non-string command", "", failed, "DENY", "Bash", {}, /found no command string/, raw(JSON.stringify({ tool_name: "Bash", tool_input: { command: ["git", "commit"] }, cwd: failed }))],
+  ["grok: toolInput without command", "", failed, "DENY", "Bash", {}, /found no command string/, raw(JSON.stringify({ toolName: "run_terminal_command", toolInput: {}, cwd: failed }))],
+  // the envelope says Bash in one key and something else in the other: the snake key wins, as it did before
+  ["both keys, snake wins", `${GC} -m x`, failed, "DENY", "Bash", {}, /verdict/, raw(JSON.stringify({ tool_name: "Bash", toolName: "read_file", tool_input: { command: `${GC} -m x` }, cwd: failed }))],
+];
+
 let failedCount = 0;
+let total = 0;
 console.log("opchain commit-gate — hermetic fixtures\n");
 console.log("  CASE                              EXPECT  GOT       NOTE");
 console.log("  " + "─".repeat(100));
-for (const [name, cmd, cwd, expect, tool, extraEnv, reason] of cases) {
-  const { verdict, detail, reason: why } = run(cmd, cwd, tool, extraEnv);
+function check(name, cmd, cwd, expect, tool, extraEnv, reason, shape) {
+  total++;
+  const { verdict, detail, reason: why } = run(cmd, cwd, tool, extraEnv, shape);
   // A reason pins WHY it denied, for cases where a different check would deny too.
   const ok = verdict === expect && (!reason || reason.test(why));
   if (!ok) failedCount++;
-  console.log(
-    `  ${ok ? "✓" : "✗"} ${name.padEnd(32)}${expect.padEnd(8)}${verdict.padEnd(10)}${detail}`,
-  );
+  console.log(`  ${ok ? "✓" : "✗"} ${name.padEnd(32)}${expect.padEnd(8)}${verdict.padEnd(10)}${detail}`);
 }
+for (const [name, cmd, cwd, expect, tool, extraEnv, reason] of cases) check(name, cmd, cwd, expect, tool, extraEnv, reason, "claude");
+// GATE-13: every case again, as Grok Build sends it (GATE-01…12 under camelCase).
+console.log("\n  — the same cases under Grok Build's camelCase envelope —");
+for (const [name, cmd, cwd, expect, tool, extraEnv, reason] of cases) check(`grok: ${name}`.slice(0, 32), cmd, cwd, expect, tool, extraEnv, reason, "grok");
+console.log("\n  — the envelope itself (GATE-13) —");
+for (const [name, cmd, cwd, expect, tool, extraEnv, reason, shape] of envelopeCases) check(name, cmd, cwd, expect, tool, extraEnv, reason, shape);
 
 for (const d of scratches) fs.rmSync(d, { recursive: true, force: true });
-console.log(`\n  ${cases.length - failedCount}/${cases.length} passed`);
+console.log(`\n  ${total - failedCount}/${total} passed`);
 process.exit(failedCount ? 1 : 0);

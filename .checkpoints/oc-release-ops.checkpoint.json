@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-11-10T01:15:40.018Z",
+  "updated_at": "2026-12-01T01:35:10.955Z",
   "skill": "oc-release-ops",
-  "phase": "shipped",
-  "step": "v2.1.1-shipped",
-  "status": "complete",
-  "progress_summary": "v2.1.1 \"An opchain section in AGENTS.md\" shipped 2026-11-09 (CST): patch release carrying the managed AGENTS.md section (#680, dag618) and the Lighthouse fork-comment fix (#681); 36 skills 2.1.0 → 2.1.1. Release PR #682 landed as a fast-forward of main to the tagged commit 2d22e630 (the signed tag had been pushed on the PR head first); deploy evidence #683 (084b5826). Staging and production both serve 084b5826; live hardening replay and smoke suites passed; /oc-update serves 2.1.1. Baseline PR open on chore/baseline-084b5826 (release v2.1.1, runtime 084b5826, both environment ids).",
+  "phase": "release_pr",
+  "step": "v2.1.2-release-pr",
+  "status": "in_progress",
+  "progress_summary": "v2.1.2 \"Hooks that read Grok Build\" release PR in preparation (2026-11-30): patch with the shared hook envelope reader (Grok Build camelCase + run_terminal_command), the fail-closed legacy gate (GATE-13, 386 fixtures under both envelopes) and the #685 lock-file fix; 36 skills 2.1.1 → 2.1.2 with every pinned surface. Prior release v2.1.1 shipped 2026-11-09 (084b5826 live on staging and production).",
   "progress_table": [
     {
       "id": "scope",
@@ -80,6 +80,9 @@
   },
   "blockers": [],
   "next_actions": [
+    "v2.1.2: owner merges the release PR with gh pr merge --squash --auto once CI is green",
+    "v2.1.2: /oc-git-release 2.1.2 from the merged main commit (signed tag), then npm run deploy:staging, eyeball staging, npm run deploy, refresh .github/monitoring/release-baseline.json",
+    "v2.1.2: record release_pr/tag/staging/production blocks and set current_release.shipped_at",
     "Merge the baseline PR (chore/baseline-084b5826) after its Canary run on the branch is green",
     "Flush the deferred Linear release ticket with /oc-release announce --retry-pm once the Linear connector is authorized",
     "Follow-ups from the 2.1.1 audits: zod 4.6.6; AGENTS.md section (managed-hook test, unterminated marker, parity test, checkpoint-text-is-data wording)",
@@ -110,6 +113,24 @@
   ],
   "skill_state": {
     "current_release": {
+      "semver": "2.1.2",
+      "theme": "Hooks that read Grok Build",
+      "phase": "release_pr",
+      "started_at": "2026-11-30",
+      "shipped_at": null,
+      "plan": "docs/plans/2026-11-30-grok-optimization-scope.md §A1 (work item A1 of the 2.2 Grok scope, shipped first as a patch)",
+      "decisions": [
+        "2026-11-30 (owner): A1, the hook envelope fix, ships first as patch v2.1.2 ahead of the 2.2 'opchain optimized for Grok' spec, because the plan read the PreToolUse gate as fail-open on Grok Build.",
+        "2026-11-30 (owner): ship the envelope patch as built: shared hooks/lib/envelope.cjs, both PreToolUse hooks plus session-state, next-suggestion and route-prompt read through it, legacy gate fails closed on an unreadable envelope, every gate fixture re-run under Grok's camelCase envelope; hooks.json unchanged (failClosed is not a Grok field; pre-commit-gate.cjs stays unregistered, the Git pre-commit verifier is the live boundary and was never open on Grok).",
+        "2026-11-30 (owner): release title Hooks that read Grok Build.",
+        "2026-11-30: the unreleased #685 lock-file fix rides in this patch."
+      ],
+      "source_prs": [
+        685
+      ],
+      "envelope_facts": "Grok envelope is camelCase (toolName, toolInput, sessionId, transcriptPath optional); matcher Bash fires on run_terminal_command; all Grok hook failures fail open, only an explicit deny blocks (xai-org/grok-build 10-hooks.md, claude_alias.rs, config.rs RawHandler ignores unknown keys; read 2026-11-30)."
+    },
+    "prior_release": {
       "semver": "2.1.1",
       "theme": "An opchain section in AGENTS.md",
       "phase": "shipped",
@@ -124,129 +145,6 @@
         680,
         681
       ]
-    },
-    "prior_release": {
-      "semver": "2.1.0",
-      "theme": "Enforcement and Jev",
-      "themes": [
-        "enforcement at chokepoints",
-        "the Jev skill router (experimental preview) and its evaluated uses"
-      ],
-      "phase": "shipped",
-      "started_at": "2026-10-16",
-      "shipped_at": "2026-11-05",
-      "plan": "sprints/release-2.1/ow-family-sprint-plan.md (approved 2026-10-14; Track E amendment approved 2026-10-16)",
-      "decisions": [
-        "One 2.1.0 release with two themes: one changelog, one tag, one deploy, one release freeze (owner, 2026-10-16). The owner names the combined theme at the cut.",
-        "The router gets its own Experimental section in the 2.1.0 changelog under the router release terms (owner, 2026-10-16).",
-        "Track E's product PR merges to main before the tag, reaching the public mirror early; its changelog entries stay [Unreleased], including the BREAKING deploy-template change (--prod required).",
-        "2026-10-29 (owner): ow-care 1.0.0 is salvaged from the Codex draft PR #652 into a fresh branch off main (family checks + one evaluation round), not rebuilt from the OW-07 contract.",
-        "2026-10-29 (owner): REL-02 real use before the tag = a real-model acceptance run per skill plus real jobs for ow-start, ow-build-plan and ow-draft only; the changelog states what was run.",
-        "2026-10-29 (owner): #665 merges with --auto; the J5 Worker path stays off until the TYPESAFE_API_KEY secret and platform.security.feedback-triage flag are set, which is not a 2.1 requirement.",
-        "2026-10-30 (owner, REL-01): the ow- catalog gets its own zips (public/opchain-work-skills.zip, public/work/<id>.zip) and docs tree (public/docs/work); skills-work/ is mirrored whole; SA-001 = pin ow-tools' marketplace ref to the release tag at the cut (mirror-public.yml pushes v* tags to the mirror), manifest hash published out of band now; SA-004 = pyannote revision pin + Whisper run-time hash, ow-tools 1.3.1.",
-        "2026-11-01 (owner, via the coordinator): REL-02 (real-model acceptance run per ow- skill + real jobs for ow-start, ow-build-plan, ow-draft) runs in FULL before the tag; the release PR is prepared now and held as a draft.",
-        "2026-11-01 (owner, via the coordinator): site scope for the cut = PR #669 (ow- half, verified on staging at d30a6b97, clean vs main) + PR #620 (Track E half) refreshed onto main by merging main in, never rebased; the remaining Track S audit items go to 2.1.x.",
-        "2026-11-01 (owner, via the coordinator): theme name \"Client work and enforcement\"; semver 2.1.0 (minor, semver-decisions rule 4: new skills + new verbs).",
-        "2026-11-01 (session): planned ship date in the heading, hero-ver and READMEs is 2026-11-20 (the coordinator's ready-to-tag estimate); a one-line sed moves it if the owner picks another day before the tag.",
-        "2026-11-02 (owner): the three #620 commits whose PASS receipts sit under the superseded gate policy db28b135 stay as merged (no trailer rewrite, no squash); the PR body documents them; the local evidence:pr bypass-accountability row is a known false positive; follow-up = bypass-list accepts a PASS receipt under a superseded policy.",
-        "2026-11-02 (owner): planned date 2026-11-20 confirmed for the draft; push and draft PR approved.",
-        "2026-11-05 (owner): the ow- skills are separated from 2.1; 2.1.0 is the Jev and enforcement release (oc- only) and the ow- family, ow-tools and their distribution ship with the 2.2 lockstep release. Theme renamed \"Enforcement and Jev\". ow- outputs on main are opt-in behind OPCHAIN_SHIP_WORK=1 (build gate PR), so nothing ow- reaches opchain.dev or the mirror in the 2.1 deploy.",
-        "2026-11-05 (owner, via the coordinator): HOLD lifted (\"Move to production and release 2.1\"); release date 2026-11-05; EN-02 verdict GO with the labelled numbers (65 suggestions, precision 0.836, recall 0.836, silent 0.954; docs/audits/2026-11-05-jev-performance-since-install.md); the blog post stays a draft; release sequence pauses at staging for the owner."
-      ],
-      "coordinator_session": "local_8959641b-079e-4663-a666-29fe18675011",
-      "scope": {
-        "ow_skills": [],
-        "moved_to_v2_2": [
-          "ow-start",
-          "ow-build-plan",
-          "ow-build",
-          "ow-uat",
-          "ow-documentation",
-          "ow-handoff",
-          "ow-research",
-          "ow-draft",
-          "ow-care",
-          "ow-tools",
-          "ow-vendor-eval",
-          "ow-controls",
-          "ow-packs",
-          "ow-currency"
-        ]
-      },
-      "remaining_work": [
-        {
-          "id": "REL-01",
-          "item": "distribution and integrity (ow- zips, docs tree, mirror, clean-folder install, tag policy, SA-001 policy + out-of-band hash, SA-004 pins) — in progress, PR open 2026-10-30",
-          "claude_h": "4-5",
-          "owner_h": "2",
-          "status": "done (#670, 2026-10-30)"
-        },
-        {
-          "id": "EN-01",
-          "item": "record the deftwright measurement week (or state not measured)",
-          "claude_h": "3-5",
-          "owner_h": "2-3"
-        },
-        {
-          "id": "EN-02/03",
-          "item": "day-8 re-run with owner labels; router copy review",
-          "claude_h": "4-7",
-          "owner_h": "1-2"
-        },
-        {
-          "id": "CUT",
-          "item": "/oc-release plan, draft, bump, announce, verify; release PR; signed tag; staging; prod; baseline PR",
-          "claude_h": "3-4",
-          "owner_h": "2-3",
-          "status": "in_progress: release PR prepared as a held draft 2026-11-01; ow- stripped 2026-11-05; tag/staging/prod after the owner lifts the HOLD"
-        },
-        {
-          "id": "REL-02/WEB-ow",
-          "item": "moved to the 2.2 ow- release: real-model acceptance run per ow- skill, three real jobs, the /work site section, flipping OPCHAIN_SHIP_WORK on",
-          "status": "moved to 2.2 (owner, 2026-11-05)"
-        }
-      ],
-      "time_so_far": {
-        "measured_at": "2026-10-29",
-        "active_hours_since_2026_09_27": 89.5,
-        "active_hours_since_2026_10_06": 68.7,
-        "source": "Claude Code transcripts under ~/.claude/projects (union of parallel sessions, 10-minute idle split); the oc-time-ops collector stopped 2026-10-08"
-      },
-      "merged": [
-        {
-          "pr": 666,
-          "sha": "812aea40",
-          "item": "2.1.0 coordination scan and the 2026-10-29 owner decisions",
-          "merged": "2026-10-30"
-        },
-        {
-          "pr": 667,
-          "sha": "9cd2365e",
-          "item": "Track S scope-drift audit of the release site surfaces",
-          "merged": "2026-10-30"
-        },
-        {
-          "pr": 668,
-          "sha": "91def274",
-          "item": "OW-07: ow-care 1.0.0 (salvaged from #652), ow-start 1.2.0, ow-build-plan 1.3.0, ow-handoff 1.0.1",
-          "merged": "2026-10-30"
-        },
-        {
-          "pr": 670,
-          "sha": "98cb8906",
-          "item": "REL-01: ow- catalog distribution and integrity; ow-tools 1.3.1 model pins",
-          "merged": "2026-10-30"
-        }
-      ],
-      "planned_date": "2026-11-05",
-      "release_branch": "claude/release-2-1-0-1cd617",
-      "headline_items": [
-        "Enforcement at chokepoints: enforcement map, tool-named handoffs, bypass records + pre-push refusal, /oc-merge, per-branch evidence store, consumer deploy wrapper (BREAKING: --prod)",
-        "Experimental: skill router in shadow mode, NO-GO so far; Jev uses J2/J5/J8 eval-only, J5 Worker triage flag-gated off",
-        "Site: Track E half (#620) on opchain.dev; the /work section and every other ow- surface move to 2.2"
-      ],
-      "tag": "v2.1.0",
-      "source_sha": "79316438593e30b4ad7f4d64661b47d23436d153"
     },
     "catalog": {
       "version": "2.1.1",
@@ -396,7 +294,7 @@
       "prod_health": "d4f926b"
     }
   },
-  "record_updated_at": "2026-11-10T01:15:40.018Z",
+  "record_updated_at": "2026-12-01T01:35:10.955Z",
   "pm_deferred_actions": [
     {
       "id": "deferred-2026-09-21T19:53:16Z-7f2f",
