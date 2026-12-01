@@ -1,23 +1,23 @@
 {
-  "id": "oc-repo-ops-pr-readiness-v1-5ddff653e47f",
+  "id": "oc-repo-ops-pr-readiness-v1-bc8ffccc4c17",
   "contract_version": "1.0",
   "type": "verification.verdict",
-  "created_at": "2026-12-01T02:04:54.597Z",
-  "verified_at": "2026-12-01T02:04:54.597Z",
+  "created_at": "2026-12-01T02:44:39.980Z",
+  "verified_at": "2026-12-01T02:44:39.980Z",
   "producer": {
     "skill": "oc-repo-ops",
-    "run_id": "pr-readiness-v1-2026-12-01T02:04:54.597Z"
+    "run_id": "pr-readiness-v1-2026-12-01T02:44:39.980Z"
   },
   "candidate": {
     "kind": "git_tree_projection",
-    "id": "sha256:5ddff653e47f65e83210ab0ad0a46e4661f838e754956e06b5d878493c7ffd42"
+    "id": "sha256:bc8ffccc4c170920c54f2699eded16727b2d07a7243ca5297c41628f96f6c520"
   },
   "payload": {
     "verdict": "PASS",
     "policy": "pr-readiness-v1",
-    "scope": "spec/ tree + oc-app-architect checkpoint on claude/wizardly-dubinsky-6be5fd (v2.2 Grok spec PR)",
+    "scope": "spec/ tree + oc-app-architect checkpoint on claude/wizardly-dubinsky-6be5fd (v2.2 Grok spec PR, re-bound after review fixes)",
     "evidence": [
-      "clean tree; lock policy holds; gen-catalog, sync-plugin-skills:check, sync-bundles:check pass; cited existing paths resolve"
+      "clean tree; lock policy holds; gen-catalog, sync-plugin-skills:check, sync-bundles:check pass; cited existing paths resolve; handoff policy id matches oc-code-auditor (code-review-diff-v1)"
     ]
   }
 }
