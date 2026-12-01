@@ -31,9 +31,9 @@
     "generated_artifacts_verified": true,
     "internal_links_verified": true,
     "related_untracked_files_staged": true,
-    "verified_for_sha": "887464ea1deda1606d9c28b926f2a854c77a9031",
+    "verified_for_sha": "67e5273151cc942d3aa51dc5280fa3294fd511ed",
     "last_verify": {
-      "at": "2026-12-01T00:17:05.728Z",
+      "at": "2026-12-01T00:41:13.387Z",
       "branch": "claude/opchain-grok-optimization-8f6aa3",
       "base": "origin/main@bb06e96f",
       "verdict": "PASS",
