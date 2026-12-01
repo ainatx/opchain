@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-01T16:58:00Z",
-  "updated_at": "2026-11-30T21:42:20.048Z",
+  "updated_at": "2026-12-01T00:45:59.608Z",
   "phase": "build",
-  "step": "commit-v22-grok-scope",
+  "step": "pr-700-open",
   "status": "complete",
-  "progress_summary": "2026-11-30: /oc-commit on claude/opchain-grok-optimization-8f6aa3 landed 7a478073 (docs(plans): scope v2.2 'opchain optimized for Grok' + oc-app-architect discovery checkpoint); the enrolled hook verified staged candidate b2d4d6f6d481 after npm ci --ignore-scripts (root + site) in the fresh worktree. No PR requested. The earlier #651 Astro-group note stands.",
+  "progress_summary": "Opened PR #700 (v2.2 Grok scope doc) via the docs-path pre-PR gate; rebased onto main, evidence re-bound twice (rebase, then the second-round rulings commit), evidence:pr PASS at 08d22cc1; squash auto-merge armed.",
   "progress_table": [
     {
       "id": "v1.9-release-pr",
@@ -162,7 +162,8 @@
   },
   "blockers": [],
   "next_actions": [
-    "When the owner asks: /oc-git-sync to open the v2.2 Grok scope PR (docs path: /oc-docs pr then /oc-repo verify)",
+    "PR ainatx/opchain#700 (v2.2 Grok scope) is open with squash auto-merge armed at head 08d22cc1; nothing to do unless CI goes red",
+    "After #700 merges: the A1 2.1.2 patch PR (own session), then the 2.2 spec PR (own session)",
     "#651 astro group: land with the Astro migration, not alone"
   ],
   "skill_state": {
@@ -790,7 +791,15 @@
         669,
         651
       ]
+    },
+    "last_pr": {
+      "number": 700,
+      "url": "https://github.com/ainatx/opchain/pull/700",
+      "branch": "claude/opchain-grok-optimization-8f6aa3",
+      "head": "08d22cc13dce74108677f8d1ba6ed7010f76135c",
+      "auto_merge": "squash",
+      "opened_at": "2026-12-01T00:45:59.415Z"
     }
   },
-  "record_updated_at": "2026-11-30T21:42:20.048Z"
+  "record_updated_at": "2026-12-01T00:45:59.608Z"
 }
