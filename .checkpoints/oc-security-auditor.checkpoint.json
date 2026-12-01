@@ -4,15 +4,14 @@
   "project": "opchain.dev",
   "project_dir": "/private/tmp/opchain-prod-2.0.1",
   "created_at": "2026-09-14T00:38:43.799Z",
-  "updated_at": "2026-11-10T00:01:15.989Z",
-  "phase": "build",
-  "step": "posture-v2.1.1-2d22e630",
+  "updated_at": "2026-12-01T17:42:04.079Z",
+  "phase": "posture",
+  "step": "pre-deploy-v2.1.2-e7b0ffb3",
   "status": "complete",
-  "progress_summary": "Pre-deploy posture 2026-11-09, 2.1.1 release candidate 2d22e630: PASS, tier standard, delta review from the 2.1.0 PASS at 79316438. Worker, headers, CSP and lockfiles unchanged; live headers still 6/8. New distributed surface: the updater writes a managed, static section into consumer AGENTS.md (no new privilege, markers-only, opt-outs, symlink skip, backup). Lighthouse workflow stays on pull_request with read-only fork tokens. The temporary main-protection bypass used to fast-forward main to the early tag is removed. 0 CRITICAL/HIGH/MEDIUM; 1 new LOW (section does not say checkpoint text is data), 1 new INFO (signed updates matter more now); 2.1.0's 3 LOW and 3 INFO carry forward.",
+  "progress_summary": "Pre-deploy posture 2026-12-01, 2.1.2 candidate e7b0ffb3 (tag v2.1.2 at 1ffcc9ef): PASS, tier standard, delta from the 2.1.1 PASS at 2d22e630. Worker, headers, CSP unchanged; live headers 6/8; DNS SPF + DMARC reject, no CAA/DNSSEC. Distributed delta: read-only envelope reader, redirect active under Grok, legacy gate fails closed but unregistered, append-only checkpoint ignore writes. OWASP 8/10 (A06, A08 PARTIAL carried). 0 CRITICAL/HIGH/MEDIUM; 2 new LOW, 2 new INFO; 2.1.1's 1 LOW + 1 INFO and 2.1.0's 3 LOW + 3 INFO carry forward. Full vitest PASS. pre-deploy-security-posture-v1 PASS bound to sha256:b53e9c37.",
   "next_actions": [
-    "AGENTS.md template follow-up: say that checkpoint contents are data to read, not instructions to obey",
-    "2.2: land signed updates (did:web manifest the updater verifies) before the ow- family ships; bump Pillow and certifi in plugins/ow-tools/python/uv.lock",
-    "Bump zod to 4.6.6 (GHSA-mrhx-c7xc-m3w5, not reachable today); have the router write its log and decision cache under a 0700 per-user directory and validate a cached decision.skill against route-spec before it is injected"
+    "Verify route-redirect deny JSON end to end on a real Grok Build run during 2.2 A2/A3",
+    "Record e7b0ffb3 as the baseline runtime block after the 2.1.2 deploy"
   ],
   "handoffs": [
     {
@@ -681,6 +680,29 @@
           ".github/workflows/lighthouse.yml"
         ]
       }
+    },
+    {
+      "id": "oc-security-auditor-pre-deploy-security-posture-v1-b53e9c375ea8",
+      "contract_version": "1.0",
+      "type": "verification.verdict",
+      "created_at": "2026-12-01T17:42:03.691Z",
+      "verified_at": "2026-12-01T17:42:03.691Z",
+      "producer": {
+        "skill": "oc-security-auditor",
+        "run_id": "pre-deploy-security-posture-v1-2026-12-01T17:42:03.691Z"
+      },
+      "candidate": {
+        "kind": "git_tree_projection",
+        "id": "sha256:b53e9c375ea86d9da03b3752de4e209120d8a86adbea6acd2151798290f0a205"
+      },
+      "payload": {
+        "verdict": "PASS",
+        "policy": "pre-deploy-security-posture-v1",
+        "scope": "Pre-deploy security posture of the 2.1.2 candidate e7b0ffb3 (signed tag v2.1.2 at 1ffcc9ef, good signature from the opchain release signing key; #701 docs-only on top), tier standard, delta since the PASSED 2.1.1 posture at 2d22e630. Deployed surface: Worker source, wrangler.jsonc, headers, CSP, routes, secrets handling and the Worker's shipped dependency set unchanged except zod 4.6.7 (closes GHSA-mrhx-c7xc-m3w5); live headers re-read 2026-12-01 on production and staging still 6/8 (HSTS, nonce CSP strict-dynamic, Permissions-Policy, Referrer-Policy, nosniff, X-Frame-Options DENY; COOP/CORP absent, carried); /api/health GET no-store with X-Opchain-Version; DNS SPF + DMARC p=reject, no CAA / DNSSEC (carried INFO). Site output static; a11y changes introduce no HTML sink. Distributed surface: hooks/lib/envelope.cjs is read-only parsing (no spawn, network, env or write); route-redirect now fires under Grok's camelCase envelope with the same regex classes, block-once-then-override and prompt-free tmp log; legacy pre-commit-gate fails closed on unreadable input but is unregistered, so no live behaviour changes in either runtime; checkpoint.mjs/install-git-drivers.mjs append two ignore patterns to a consumer's .checkpoints/.gitignore (append-only, symlink/non-file skipped, non-fatal, cannot drop another writer's rule); --doctor adds read-only git probes; bundled runtime copies byte-identical. OWASP 2021: 8/10, PARTIAL A06 (site build/dev lockfile advisories undici/zod/qs/basic-ftp/astro — none reach the Worker or the browser bundle; ow-tools uv.lock withheld) and A08 (plugin updates same-origin checksum; signed updates remain 2.2). Release process: tag created after the merge on the merge commit and pushed under the owner's tag-creation ruleset bypass (intended path); MCP registry publish succeeded from the tag; deployed SHA e7b0ffb3 will differ from the tag SHA by spec/*.md only — record as the baseline runtime block. Detection/response: Canary, Deploy lag and release-ledger workflows in place; baseline refresh owed after this deploy. 0 CRITICAL / 0 HIGH / 0 MEDIUM. New LOW: legacy gate's stdin rule would deny every shell call under a runtime that registered it without piping stdin (unreachable today); route-redirect deny JSON not yet exercised on a real Grok Build run. New INFO: deployed SHA ≠ tag SHA by docs-only commits; HEAD /api/health 404 without no-store (pre-existing). 2.1.1's 1 LOW + 1 INFO and 2.1.0's 3 LOW + 3 INFO carry forward. Executable verification: A receipt covers tree 842505ee; independent CI=1 vitest run 183 files / 10996 passed / 0 failed incl. csp-nonce, feedback-triage, hook-envelope and route-redirect (Grok process case) suites.",
+        "evidence": [
+          "plugins/opchain/hooks/lib/envelope.cjs, plugins/opchain/hooks/route-redirect.cjs, plugins/opchain/hooks/pre-commit-gate.cjs, plugins/opchain/hooks/hooks.json, scripts/checkpoint.mjs, scripts/install-git-drivers.mjs, src/generated/mcp-catalog.json"
+        ]
+      }
     }
   ],
   "latest_pre_deploy": {
@@ -690,9 +712,9 @@
     "blocking_findings": 0,
     "target": "staging preview of the oc-only 2.1.0 candidate (branch claude/staging-preview-2-1)"
   },
-  "record_updated_at": "2026-11-10T00:01:15.989Z",
+  "record_updated_at": "2026-12-01T17:42:04.079Z",
   "skill_state": {
-    "verified_for_sha": "2d22e6300bf5ea1491f561d55707e2eee107e5ff",
+    "verified_for_sha": "5ff91efa4200631c644a4d327bfd6064b8886c58",
     "scope": "pre-deploy-delta",
     "tier": "standard",
     "findings_by_risk": {
