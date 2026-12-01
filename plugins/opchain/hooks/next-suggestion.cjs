@@ -67,6 +67,7 @@
 "use strict";
 
 const fs = require("fs");
+const { readEnvelope } = require("./lib/envelope.cjs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
@@ -81,24 +82,23 @@ process.on("uncaughtException", () => process.exit(0));
 
 if (process.env.OPCHAIN_SUGGEST === "0") silent();
 
-let input = {};
-try {
-  input = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
-} catch {
-  silent();
-}
-if (!input || typeof input !== "object") silent();
+// One reading of stdin for Claude Code (snake_case) and Grok Build (camelCase);
+// see lib/envelope.cjs.
+const hook = readEnvelope();
+if (!hook.ok) silent();
+const input = hook.input;
 
 // Documented loop guard. We never block, so this can't fire — but the repo's
 // older Stop hook omits it, and that omission is a latent bug worth not copying.
-if (input.stop_hook_active === true) silent();
+// Grok Build spells it `stopHookActive`; the envelope reads both.
+if (hook.stopHookActive) silent();
 
 function git(args, cwd) {
   const r = spawnSync("git", args, { cwd, encoding: "utf8" });
   return r.status === 0 ? (r.stdout || "").trim() : null;
 }
 
-const cwd = input.cwd || process.cwd();
+const cwd = hook.cwd || process.cwd();
 const repoRoot = git(["rev-parse", "--show-toplevel"], cwd) || cwd;
 const cpDir = path.join(repoRoot, ".checkpoints");
 if (!fs.existsSync(cpDir)) silent(); // not an opchain project
@@ -109,8 +109,8 @@ if (!fs.existsSync(cpDir)) silent(); // not an opchain project
 // Only lines that mention the tool are parsed, so a 50MB transcript is cheap.
 function invokedSkills() {
   const set = new Set();
-  const file = input.transcript_path;
-  if (!file || typeof file !== "string") return set;
+  const file = hook.transcriptPath;
+  if (!file) return set;
   let text;
   try {
     text = fs.readFileSync(file, "utf8");
@@ -170,7 +170,7 @@ const fingerprint = cps
 
 const stateFile = path.join(
   os.tmpdir(),
-  `opchain-suggest-${String(input.session_id || "nosession").replace(/[^\w.-]/g, "")}.json`,
+  `opchain-suggest-${String(hook.sessionId || "nosession").replace(/[^\w.-]/g, "")}.json`,
 );
 
 let prior = null;

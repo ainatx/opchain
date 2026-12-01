@@ -111,7 +111,7 @@ describe("route-redirect as a hook process", () => {
         env: { ...process.env, OPCHAIN_ROUTE_LOG: log, ...env },
         encoding: "utf8",
       });
-    return { log, run };
+    return { dir, log, transcript, run };
   }
 
   it("denies the first raw merge, allows the retry, and logs both", () => {
@@ -124,6 +124,39 @@ describe("route-redirect as a hook process", () => {
     expect(second.stdout).toBe("");
     const actions = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.type === "redirect").map((r) => r.action);
     expect(actions).toEqual(["block", "override"]);
+  });
+
+  // Grok Build loads the plugin unchanged, maps `matcher: "Bash"` to its own
+  // `run_terminal_command`, and writes the envelope in camelCase with no
+  // transcriptPath. Before 2.1.2 the hook compared `tool_name` with "Bash" and
+  // returned, so the redirect never fired there.
+  it("denies the same raw merge under Grok Build's camelCase envelope", () => {
+    const { dir, log, transcript } = setup();
+    const grok = (command) =>
+      spawnSync(process.execPath, [HOOK], {
+        input: JSON.stringify({
+          hookEventName: "pre_tool_use",
+          hook_event_name: "PreToolUse",
+          sessionId: SID,
+          transcriptPath: transcript,
+          cwd: dir,
+          workspaceRoot: dir,
+          permissionMode: "default",
+          toolName: "run_terminal_command",
+          toolInput: { command },
+          timestamp: "2026-11-30T00:00:00Z",
+        }),
+        env: { ...process.env, OPCHAIN_ROUTE_LOG: log },
+        encoding: "utf8",
+      });
+    const first = grok("gh pr merge 675 --squash");
+    expect(first.status).toBe(0);
+    expect(JSON.parse(first.stdout).hookSpecificOutput).toMatchObject({ hookEventName: "PreToolUse", permissionDecision: "deny" });
+    expect(grok("gh pr merge 675 --squash").stdout).toBe("");
+    expect(grok("ls -la").stdout).toBe("");
+    const records = readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((r) => r.type === "redirect");
+    expect(records.map((r) => r.action)).toEqual(["block", "override"]);
+    expect(records.every((r) => r.session_id === SID)).toBe(true);
   });
 
   it("stays silent for ordinary commands, bad input and OPCHAIN_ROUTE_REDIRECT=0", () => {

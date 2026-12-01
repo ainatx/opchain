@@ -43,6 +43,7 @@
 "use strict";
 
 const fs = require("fs");
+const { readEnvelope } = require("./lib/envelope.cjs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
@@ -64,14 +65,12 @@ function readJson(file) {
   }
 }
 
-let input = {};
-try {
-  input = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
-} catch {
-  /* fall through to cwd */
-}
+// One reading of stdin for Claude Code (snake_case) and Grok Build (camelCase);
+// see lib/envelope.cjs. Unreadable stdin falls through to the process cwd.
+const hook = readEnvelope();
+const input = hook.input || {};
 
-const cwd = input.cwd || process.cwd();
+const cwd = hook.cwd || process.cwd();
 const root = git(["rev-parse", "--show-toplevel"], cwd) || cwd;
 const dir = path.join(root, ".checkpoints");
 
@@ -120,7 +119,7 @@ function freshnessTimestamp(d) {
 function seedSuggestionBaseline() {
   const stateFile = path.join(
     os.tmpdir(),
-    `opchain-suggest-${String(input.session_id || "nosession").replace(/[^\w.-]/g, "")}.json`,
+    `opchain-suggest-${String(hook.sessionId || "nosession").replace(/[^\w.-]/g, "")}.json`,
   );
   let entries = [];
   try {

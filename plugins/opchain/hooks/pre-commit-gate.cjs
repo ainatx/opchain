@@ -171,15 +171,34 @@ function git(args, cwd, env) {
 }
 
 // ── parse hook input ────────────────────────────────────────────────────────
-let input;
-try {
-  input = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
-} catch {
-  allow(); // malformed harness input is not the user's problem
+// One shared reading for every runtime that loads this plugin (lib/envelope.cjs).
+// Claude Code sends `tool_name: "Bash"` in snake_case; Grok Build maps the same
+// `matcher: "Bash"` to its own `run_terminal_command` and sends the envelope in
+// camelCase (`toolName`, `toolInput`). Until 2.1.2 this line compared `tool_name`
+// with "Bash" and allowed everything else, so under Grok Build every commit went
+// through (GATE-13). An envelope the gate cannot read now FAILS CLOSED: a hook
+// that allows what it did not understand is the GATE-03 hole in another shape.
+// Only a tool the gate recognises as something other than a shell still allows.
+const { readEnvelope } = require("./lib/envelope.cjs");
+const envelope = readEnvelope();
+const BYPASS_HINT =
+  " To proceed anyway, bypass deliberately with /oc-bugcheck bypass (records it), then `OPCHAIN_BYPASS=1 git commit …`.";
+if (!envelope.ok) {
+  deny(`opchain: the commit gate could not read the hook input (${envelope.error}) and refuses to allow an unverified commit.${BYPASS_HINT}`);
 }
-if (!input || typeof input !== "object" || input.tool_name !== "Bash") allow();
-
-const rawCommand = String((input.tool_input && input.tool_input.command) || "");
+if (!envelope.isShell) {
+  if (envelope.toolKnown) allow(); // a recognised non-shell tool: nothing to gate
+  deny(
+    `opchain: the commit gate does not recognise the hook input (runtime ${envelope.runtime}, tool ${
+      envelope.toolName === null ? "missing" : JSON.stringify(envelope.toolName)
+    }) and refuses to allow an unverified commit.${BYPASS_HINT}`,
+  );
+}
+if (envelope.command === null) {
+  deny(`opchain: the commit gate found no command string in the ${envelope.runtime} shell call and refuses to allow an unverified commit.${BYPASS_HINT}`);
+}
+const input = envelope.input;
+const rawCommand = envelope.command;
 
 // Quoted literals are data, not syntax. Strip them ONCE and use the result for
 // every structural decision — v1 stripped for the commit match but not for the
@@ -821,7 +840,7 @@ if (!(GIT_COMMIT.test(span.stripped) || wrapperRunsCommit(span) || shellRunsComm
 // `cd "$(git rev-parse --show-toplevel)"`. A directory the gate still cannot
 // know (`cd "$(mktemp -d)"`, `git --git-dir …`, `GIT_DIR=…`) denies — but only
 // where the session's own repo opted in (RULE 3).
-const cwd = input.cwd || process.cwd();
+const cwd = envelope.cwd || process.cwd();
 const HOME = os.homedir();
 const UNKNOWN = Symbol("unknown directory");
 const SHELLS = /^(?:sh|bash|zsh|dash|ksh)$/;

@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain/.claude/worktrees/agent-ac31c154410b8a429",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-11-30T22:48:15.659Z",
+  "updated_at": "2026-12-01T02:37:14.597Z",
   "skill": "oc-repo-ops",
   "phase": "pr-verify",
   "status": "complete",
-  "step": "pr-verify-v22-grok-scope",
-  "progress_summary": "Readiness gate PASS for the v2.2 Grok scope PR (claude/opchain-grok-optimization-8f6aa3): docs packet bound, no catalog surface touched, no lock files, no temp/binary files; repaired two stale generated_files pointers in oc-app-architect that predate the branch.",
+  "step": "pr-verify-v2.1.2-release",
+  "progress_summary": "Repo readiness gate PASS for the v2.1.2 release PR (HEAD e864d560, branch claude/jovial-bose-f4fc43): tree clean apart from this gate's own evidence files; no tracked lock files and the lock rule is in place; gen-catalog, sync-bundles:check, sync-plugin-skills:check, gen-route-spec:check, gen-mcp-catalog and check-release-surfaces all green; 36 skills in skills/ and skills/README.md; lint-internal-refs clean; docs packet complete for HEAD with a ## Documentation fragment and every file it names present; no binary, log or temp artifacts in the commit.",
   "context_primer": {
     "key_decisions": [
       "Docs Forge packet required before every PR; this PR carries it inline.",
@@ -24,24 +24,24 @@
     "verdict": "PASS",
     "blocking_findings": [],
     "warnings": [
-      "oc-app-architect generated_files pointed at two moved files (site/drafts blog post, docs/blog-overhaul-plan.md); repaired in this PR, pre-existing on main"
+      "tests/time/surfaces.test.mjs local 500 ms budget fails on this machine on untouched origin/main too (CI and the gate use 1500 ms); not part of this PR"
     ],
     "docs_packet_verified": true,
     "catalog_verified": true,
     "generated_artifacts_verified": true,
     "internal_links_verified": true,
     "related_untracked_files_staged": true,
-    "verified_for_sha": "67e5273151cc942d3aa51dc5280fa3294fd511ed",
+    "verified_for_sha": "e864d560",
     "last_verify": {
-      "at": "2026-12-01T00:41:13.387Z",
-      "branch": "claude/opchain-grok-optimization-8f6aa3",
-      "base": "origin/main@bb06e96f",
+      "at": "2026-12-01T02:37:14Z",
+      "branch": "claude/jovial-bose-f4fc43",
+      "base": "origin/main@a72dfdf9",
       "verdict": "PASS",
       "blocking_findings": []
     }
   },
   "next_actions": [
-    "Run /oc-repo verify for the next pull request"
+    "oc-git-ops: npm run evidence:pr, commit the evidence files, push, open the v2.1.2 release PR"
   ],
   "handoffs": [
     {
@@ -2687,6 +2687,6 @@
       }
     }
   ],
-  "record_updated_at": "2026-11-30T22:48:15.659Z",
+  "record_updated_at": "2026-12-01T02:37:14.597Z",
   "blockers": []
 }

@@ -1,6 +1,6 @@
 # opchain
 
-> **Opchain 2.1.1.** Released November 5–9, 2026: "Enforcement and Jev". Enforcement at chokepoints (a commit gate that says why, bypass records, evidence stored per branch, `/oc-merge`, deploy and release guards) and a shared Jev client with evaluated uses behind the experimental skill router, plus the 2.1.1 managed `AGENTS.md` section for agents that do not read `CLAUDE.md`. See the [changelog](https://opchain.dev/changelog#v2-1) and the [2.0.0 release record](docs/releases/2.0-production-release.md).
+> **Opchain 2.1.2.** Released November 5–30, 2026: "Enforcement and Jev". Enforcement at chokepoints (a commit gate that says why, bypass records, evidence stored per branch, `/oc-merge`, deploy and release guards) and a shared Jev client with evaluated uses behind the experimental skill router, plus the 2.1.1 managed `AGENTS.md` section for agents that do not read `CLAUDE.md` and the 2.1.2 hooks that read Grok Build's envelope. See the [changelog](https://opchain.dev/changelog#v2-1) and the [2.0.0 release record](docs/releases/2.0-production-release.md).
 
 > skills that ship.
 
