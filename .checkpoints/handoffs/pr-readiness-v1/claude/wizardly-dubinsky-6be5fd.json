@@ -1,0 +1,23 @@
+{
+  "id": "oc-repo-ops-pr-readiness-v1-b53e9c375ea8",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-12-01T07:14:13.965Z",
+  "verified_at": "2026-12-01T07:14:13.965Z",
+  "producer": {
+    "skill": "oc-repo-ops",
+    "run_id": "pr-readiness-v1-2026-12-01T07:14:13.965Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:b53e9c375ea86d9da03b3752de4e209120d8a86adbea6acd2151798290f0a205"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-readiness-v1",
+    "scope": "spec/ tree + oc-app-architect checkpoint on claude/wizardly-dubinsky-6be5fd (v2.2 Grok spec PR, re-bound after rebase onto main 1ffcc9ef)",
+    "evidence": [
+      "clean tree; lock policy holds; gen-catalog, sync-plugin-skills:check, sync-bundles:check pass; cited existing paths resolve; handoff policy id matches oc-code-auditor (code-review-diff-v1)"
+    ]
+  }
+}

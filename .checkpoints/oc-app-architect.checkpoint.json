@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-07T00:00:00Z",
-  "updated_at": "2026-12-01T00:30:37.778Z",
-  "phase": "plan",
-  "step": "v212-a1-patch",
+  "updated_at": "2026-12-01T01:44:40.033Z",
+  "phase": "spec",
+  "step": "v22-grok-spec-gate",
   "status": "in_progress",
-  "progress_summary": "v2.2 Grok discovery complete and scoped (PR #700). Owner rulings: A+B+C; 2.2 = Grok, ow- postponed indefinitely; Stop-hook + when-to-use channel; A1 ships first as a 2.1.2 patch. Next: /oc-spec for the A1 patch, then the 2.2 spec in a new session after #700 merges.",
+  "progress_summary": "v2.2 Grok spec approved 2026-11-30 (spec/00,02,04,06,07,10,11; six decisions Q1-Q6 recorded in spec/00-project-overview.md). Spec PR next, then /oc-roadmap. A1 ships separately as 2.1.2 (sibling session). A4 decided after the AC-3.3 route eval.",
   "progress_table": [
     {
       "id": "v20-spec",
@@ -167,13 +167,13 @@
     },
     {
       "id": "v22-grok-spec",
-      "label": "v2.2 Grok spec (/oc-spec): A1 gate envelope first",
-      "status": "not_started"
+      "label": "v2.2 Grok spec (/oc-spec): spec/00,02,04,06,07,10,11 (facts re-verified vs grok-build guide + docs.grok.com)",
+      "status": "complete"
     },
     {
       "id": "v22-grok-spec-gate",
-      "label": "* v2.2 Grok spec approval",
-      "status": "not_started"
+      "label": "* v2.2 Grok spec approval (approved 2026-11-30; Q1-Q6 all recommended options, spec/00-project-overview.md)",
+      "status": "complete"
     },
     {
       "id": "v22-grok-sprint-plan",
@@ -261,11 +261,11 @@
   },
   "blockers": [],
   "next_actions": [
-    "A1 first as a 2.1.2 patch: /oc-spec scoped to hooks/lib/envelope.cjs (accept run_terminal_command), failClosed on the gate, Grok-envelope fixtures in test-gate.cjs; then the usual patch cut",
-    "After ainatx/opchain#700 merges: /oc-spec for v2.2 Grok in a new session (rest of A incl. when-to-use generator + Stop-hook channel, then B, then C)",
-    "Decide A4 wording (runtime glossary vs rewrite) after the A5 route eval on Grok",
-    "Re-point the 2.2 site/changelog surfaces staged for the ow- family at the Grok release",
-    "Run grok plugin validate plugins/opchain and grok inspect --json in a consumer repo (owner laptop)"
+    "/oc-commit the spec set + checkpoint, then /oc-git-sync (docs path) to open the v2.2 spec PR; CI green = done for this session",
+    "/oc-roadmap for the v2.2 sprint plan: A2 (grok-stop.cjs, gen-when-to-use) + A3 (oc-update --target=grok, /install flow) + A5 (acceptance script, route-eval grok) first, then B1/B3/B4/B5, then C1-C3",
+    "A1 (2.1.2 patch, sibling session): Grok documents no failClosed key; the gate must deny on its own internal error (shared note 2026-11-30-grok-spec-findings.md)",
+    "Decide A4 wording after the AC-3.3 route eval on Grok",
+    "Re-point the 2.2 site/changelog surfaces staged for the ow- family at the Grok release (release-ops)"
   ],
   "skill_state": {
     "feature": {
@@ -702,5 +702,5 @@
       "action": "Quick-feature: v2.0 asset hotfix (favicon, fallback OG card, architecture shade) on claude/v2-asset-hotfix after v2.0.0 shipped without it"
     }
   ],
-  "record_updated_at": "2026-12-01T00:30:37.778Z"
+  "record_updated_at": "2026-12-01T01:44:40.033Z"
 }

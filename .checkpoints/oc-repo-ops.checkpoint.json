@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain/.claude/worktrees/agent-ac31c154410b8a429",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-01T02:37:14.597Z",
+  "updated_at": "2026-12-01T02:04:54.232Z",
   "skill": "oc-repo-ops",
   "phase": "pr-verify",
   "status": "complete",
-  "step": "pr-verify-v2.1.2-release",
-  "progress_summary": "Repo readiness gate PASS for the v2.1.2 release PR (HEAD e864d560, branch claude/jovial-bose-f4fc43): tree clean apart from this gate's own evidence files; no tracked lock files and the lock rule is in place; gen-catalog, sync-bundles:check, sync-plugin-skills:check, gen-route-spec:check, gen-mcp-catalog and check-release-surfaces all green; 36 skills in skills/ and skills/README.md; lint-internal-refs clean; docs packet complete for HEAD with a ## Documentation fragment and every file it names present; no binary, log or temp artifacts in the commit.",
+  "step": "v22-grok-spec-pr",
+  "progress_summary": "PR readiness PASS for claude/wizardly-dubinsky-6be5fd @ 61d6937f (v2.2 Grok spec): docs packet bound (pr-docs-v1), no lock files tracked, gen-catalog + sync-plugin-skills + sync-bundles in sync, spec file references resolve (future build files and docs.grok.com paths excepted). One warning: five scaffold stubs remain by design.",
   "context_primer": {
     "key_decisions": [
       "Docs Forge packet required before every PR; this PR carries it inline.",
@@ -24,6 +24,7 @@
     "verdict": "PASS",
     "blocking_findings": [],
     "warnings": [
+      "spec/01,03,05,08,09 are scaffold stubs carrying their producer line (by design; not in the v2.2 scope)",
       "tests/time/surfaces.test.mjs local 500 ms budget fails on this machine on untouched origin/main too (CI and the gate use 1500 ms); not part of this PR"
     ],
     "docs_packet_verified": true,
@@ -31,17 +32,17 @@
     "generated_artifacts_verified": true,
     "internal_links_verified": true,
     "related_untracked_files_staged": true,
-    "verified_for_sha": "e864d560",
+    "verified_for_sha": "61d6937f",
     "last_verify": {
-      "at": "2026-12-01T02:37:14Z",
-      "branch": "claude/jovial-bose-f4fc43",
-      "base": "origin/main@a72dfdf9",
+      "at": "2026-12-01T02:04:54.033Z",
+      "branch": "claude/wizardly-dubinsky-6be5fd",
+      "base": "origin/main@1ffcc9ef",
       "verdict": "PASS",
       "blocking_findings": []
     }
   },
   "next_actions": [
-    "oc-git-ops: npm run evidence:pr, commit the evidence files, push, open the v2.1.2 release PR"
+    "Commit the two pre-PR handoffs, push, open the spec PR"
   ],
   "handoffs": [
     {
@@ -2687,6 +2688,6 @@
       }
     }
   ],
-  "record_updated_at": "2026-12-01T02:37:14.597Z",
+  "record_updated_at": "2026-12-01T02:04:54.232Z",
   "blockers": []
 }
