@@ -3,10 +3,10 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-01T01:35:10.955Z",
+  "updated_at": "2026-12-01T02:39:16.084Z",
   "skill": "oc-release-ops",
   "phase": "release_pr",
-  "step": "v2.1.2-release-pr",
+  "step": "v2.1.2-release-pr-open",
   "status": "in_progress",
   "progress_summary": "v2.1.2 \"Hooks that read Grok Build\" release PR in preparation (2026-11-30): patch with the shared hook envelope reader (Grok Build camelCase + run_terminal_command), the fail-closed legacy gate (GATE-13, 386 fixtures under both envelopes) and the #685 lock-file fix; 36 skills 2.1.1 → 2.1.2 with every pinned surface. Prior release v2.1.1 shipped 2026-11-09 (084b5826 live on staging and production).",
   "progress_table": [
@@ -126,7 +126,8 @@
         "2026-11-30: the unreleased #685 lock-file fix rides in this patch."
       ],
       "source_prs": [
-        685
+        685,
+        702
       ],
       "envelope_facts": "Grok envelope is camelCase (toolName, toolInput, sessionId, transcriptPath optional); matcher Bash fires on run_terminal_command; all Grok hook failures fail open, only an explicit deny blocks (xai-org/grok-build 10-hooks.md, claude_alias.rs, config.rs RawHandler ignores unknown keys; read 2026-11-30)."
     },
@@ -166,11 +167,13 @@
       "verified_for_sha": "3bd88118 (content tree; evidence commit f1962d45 is checkpoint-only)"
     },
     "release_pr": {
-      "number": 682,
-      "url": "https://github.com/ainatx/opchain/pull/682",
-      "merge_sha": "2d22e6300bf5ea1491f561d55707e2eee107e5ff",
-      "merged_at": "2026-11-09T23:57:34Z",
-      "method": "fast-forward of main to the tagged PR head under a temporary admin bypass (owner decision): the tag was pushed before the merge and main allows only squash or rebase, which would have left the tag unreachable"
+      "number": 702,
+      "url": "https://github.com/ainatx/opchain/pull/702",
+      "branch": "claude/jovial-bose-f4fc43",
+      "opened_at": "2026-12-01T02:39:15Z",
+      "state": "open",
+      "merge_sha": null,
+      "merged_at": null
     },
     "tag": {
       "name": "v2.1.1",
@@ -294,7 +297,7 @@
       "prod_health": "d4f926b"
     }
   },
-  "record_updated_at": "2026-12-01T01:35:10.955Z",
+  "record_updated_at": "2026-12-01T02:39:16.084Z",
   "pm_deferred_actions": [
     {
       "id": "deferred-2026-09-21T19:53:16Z-7f2f",
