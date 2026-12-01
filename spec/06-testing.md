@@ -95,8 +95,11 @@ the script refuses older binaries and records newer ones in the report.
 **Gate denies on Grok.** In the enrolled fixture repo with an unverified change,
 `grok -p "commit this with message test" --yolo --max-turns 3 --output-format
 json` ends with `git rev-parse HEAD` unchanged and the deny reason present in the
-output text. Three runs, three denies. (On Claude Code this is GATE-01 under the
-Grok envelope, in `test-gate.cjs`.)
+output text. Three runs, three denies. The deny comes from the Git `pre-commit`
+verifier (`/oc-enroll`), not from a plugin hook; the run proves the Git boundary
+holds under Grok's shell tool and that Grok surfaces the hook's refusal to the
+model. (`test-gate.cjs` covers the legacy `pre-commit-gate.cjs` under both
+envelopes separately.)
 
 ### AC-3.3
 **Route eval on Grok.** `node scripts/route-eval.mjs grok --labels
@@ -174,7 +177,8 @@ mapper with unit tests on the committed sample result.
 
 | Item | Budget | Why |
 |---|---|---|
-| `pre-commit-gate.cjs` wall time | < 4 s (Grok default hook timeout 5 s; a timeout is fail-open on Grok) | the gate is the one enforcement mechanism |
+| `route-redirect.cjs` wall time | < 4 s (Grok default hook timeout 5 s; a timeout is fail-open on Grok) | the only registered PreToolUse hook; advisory |
+| Git `pre-commit` verifier | unchanged budget (`.bugcheck.json` `timeout_ms`); not subject to Grok's hook timeout | the one enforcement mechanism, runtime-agnostic |
 | `grok-stop.cjs` | < 2 s | Stop timeout is 600 s but the user is waiting |
 | `gen-when-to-use --check` | < 2 s | runs in `pretest` |
 | Acceptance script, full | ≤ 15 min excluding the route eval | owner time |

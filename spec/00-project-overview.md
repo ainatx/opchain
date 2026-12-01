@@ -9,12 +9,15 @@ orients a reader; it does not restate the scope.
 ## Problem Statement
 
 Grok Build (xAI's terminal coding agent, now also the Cursor desktop app) reads
-opchain's skills, plugin and marketplace as-is, but every behavioural mechanism
-opchain relies on is lost there: the commit gate fails open on Grok's
-`run_terminal_command` tool name, and the two injection channels (session state
-at `SessionStart`, the route line at `UserPromptSubmit`) are discarded. On Grok
-Build today opchain is "skills + slash commands only", the state the 2026-10-08
-audit measured as zero behavioural effect. Separately, opchain's AI-native skills
+opchain's skills, plugin and marketplace as-is, but the plugin's behavioural
+mechanisms are lost there: before 2.1.2 every plugin hook read Claude's snake_case
+envelope, so the registered `PreToolUse` hook never fired on Grok's
+`run_terminal_command`, and the two injection channels (session state at
+`SessionStart`, the route line at `UserPromptSubmit`) are discarded by the
+runtime. The commit boundary itself was never open: it is the Git `pre-commit`
+verifier installed by `/oc-enroll`, which runs under any agent. On Grok Build
+today opchain is "skills + slash commands + the Git gate", with no pipeline state
+and no next-skill pointer reaching the model. Separately, opchain's AI-native skills
 know only Claude models, and its evaluator loops have no non-Claude lane.
 
 ## Solution Summary
@@ -64,16 +67,18 @@ Three targets, one release (v2.2 replaces the postponed ow- release):
 
 ## Risk Register
 
-See scope doc §7, plus two found while writing this spec: Grok documents hook
-failures as fail-open with no `failClosed` key (02 §Error Handling), and Grok's
-`explore` agent runs shell commands, so "read-only reviewer" must come from the
-headless flags, not the agent (11 §C).
+See scope doc §7, plus three found while writing this spec: Grok documents hook
+failures as fail-open with no `failClosed` key (02 §Error Handling); the scope's
+"gate fails open" finding described `pre-commit-gate.cjs`, an unregistered legacy
+hook, while the live Git verifier is runtime-agnostic (02 §Component Breakdown);
+and Grok's `explore` agent runs shell commands, so "read-only reviewer" must come
+from the headless flags, not the agent (11 §C).
 
 ## Decisions taken in the spec round (owner, 2026-11-30)
 
 | # | Fork | Decision |
 |---|---|---|
-| Q1 | Fail-closed on Grok (no `failClosed` key documented) | The gate denies on its own internal error (exit 2 + reason) on a Grok envelope for a commit candidate; a timeout stays fail-open, so the gate stays under ~4 s. The undocumented key is dropped. `02-architecture.md` §Error Handling |
+| Q1 | Fail-closed on Grok (no `failClosed` key documented) | No `failClosed` key is added. Commit enforcement stays where it is, the runtime-agnostic Git `pre-commit` verifier; the unregistered legacy `pre-commit-gate.cjs` already denies on an unreadable envelope since 2.1.2 (GATE-13) and stays unregistered. Advisory plugin hooks (`route-redirect`, `grok-stop`) accept Grok's fail-open rule and keep their work under the 5 s default timeout. `02-architecture.md` §Error Handling |
 | Q2 | Read-only reviewer (Grok's `explore` runs shell) | Read-only comes from the invocation: `--permission-mode plan --sandbox read-only`; the agent file sets `permissionMode: plan`; AC-5.1 checks the tree is unchanged. `11-ai-architecture.md` §C1 |
 | Q3 | `grok-build-0.1` (beta, only the news post prices it) | Ship the row tagged `beta` with the two verified prices ($1 / $2), the rest marked unverified, `grok-4.7 medium` as the fallback every route carries. `11-ai-architecture.md`, `10-cost-estimate.md` |
 | Q4 | Stop continuation budget | One opchain-initiated continuation per turn (state block + pointer in one message), never when `stopHookActive` or `reason != end_turn`; `OPCHAIN_GROK_STOP_MODE=context\|block\|off` is the only switch; no registry flag. `02-architecture.md` §grok-stop.cjs |

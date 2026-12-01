@@ -57,9 +57,12 @@ default). A second tree would be a second thing to drift.
                                                           ✓ when-to-use frontmatter
                                                             (read at load; covers the
                                                              first prompt of a session)
- PreToolUse(Bash) ► route-redirect.cjs, pre-commit-gate.cjs
+ PreToolUse(Bash) ► route-redirect.cjs (the only registered PreToolUse hook)
                     │ tool_name "Bash"                     toolName "run_terminal_command"
-                    └── hooks/lib/envelope.cjs (2.1.2) normalises both ──► deny / allow
+                    └── hooks/lib/envelope.cjs (2.1.2) reads both ──► redirect / allow
+ git commit ──────► .git/hooks/pre-commit verifier (/oc-enroll) — runtime-agnostic:
+                    the commit boundary on both agents; pre-commit-gate.cjs is an
+                    unregistered legacy hook (since 1.9.2), fail-closed since 2.1.2
  Stop ───────────► task-end.cjs, next-suggestion.cjs      grok-stop.cjs (NEW)
                     systemMessage (UI only)               additionalContext ──► agent
                                                             runs one more round
@@ -70,27 +73,27 @@ default). A second tree would be a second thing to drift.
 
 ### `plugins/opchain/hooks/lib/envelope.cjs` — shared dependency, ships in 2.1.2
 
-Owned by the A1 patch (sibling session, `claude/jovial-bose-f4fc43`). This spec
-*depends on* its contract and adds nothing to it in 2.2:
+Owned by the A1 patch "Hooks that read Grok Build" (sibling session,
+`claude/jovial-bose-f4fc43`). As shipped there: `parseEnvelope` / `readEnvelope`
+never throw and return `runtime` (`claude` | `grok` | `unknown`), `isShell`,
+`toolKnown`, `command`, `sessionId`, `transcriptPath`, `cwd`, `stopHookActive`
+and `raw`, with the full Claude→Grok alias table (`CLAUDE_TO_GROK`). Every hook
+(`route-redirect`, `session-state`, `next-suggestion`, `route-prompt`,
+`pre-commit-gate`) reads its fields through it; `test-gate.cjs` runs every case
+under both shapes (386 cases) and `tests/hook-envelope.test.js` covers the lib.
 
-```js
-readEnvelope(stdinText) → {
-  runtime: "claude" | "grok",          // "grok" when `hookEventName` or `toolName` is present
-  event: "PreToolUse" | "Stop" | …,    // Claude PascalCase, from hook_event_name
-  toolName: "Bash" | …,                // canonical Claude name; {run_terminal_command, run_terminal_cmd} → "Bash"
-  nativeToolName: string | null,
-  toolInput: object,                   // tool_input ?? toolInput
-  sessionId, cwd, permissionMode,      // snake or camel
-  transcriptPath: string | null,       // optional on Grok
-  stopHookActive: boolean, reason: string | null, lastAssistantMessage: string | null,
-  raw: object
-}
-```
+What 2.2 **adds** to the lib, additively, for the Stop hook: accessors for
+`reason`, `lastAssistantMessage`, `permissionMode` and `promptId` (all present
+only on Grok; `null` elsewhere). Nothing existing changes.
 
-Every hook calls it first; no hook reads `input.tool_name` directly after 2.1.2.
-`pre-commit-gate.cjs` line 180's `tool_name !== "Bash" → allow()` becomes
-`env.toolName !== "Bash" → allow()`. `test-gate.cjs` re-runs GATE-01…12 under a
-camelCase payload.
+`pre-commit-gate.cjs` is **not** the commit boundary: it has been unregistered
+from `hooks.json` since 1.9.2 (an "unregistered legacy compatibility artifact"),
+and 2.1.2 made it fail closed on an unreadable envelope (GATE-13) without
+re-registering it (owner decision, 2026-11-30). The boundary is the Git
+`pre-commit` verifier under `.git/opchain/commit-gate/v1`, installed by
+`/oc-enroll`, which Git runs whatever agent issued the commit. On Grok Build the
+gate therefore holds today in any enrolled repository; what A2 restores is the
+*visibility* layer (state and pointer), not enforcement.
 
 ### `plugins/opchain/hooks/grok-stop.cjs` — the Grok injection channel (A2)
 
@@ -259,14 +262,16 @@ apps is in `11-ai-architecture.md`.
 
 ## Error Handling & Recovery
 
-- **Fail-open is the runtime's rule, so "fail closed" must be our code's rule.**
-  Since Grok documents no `failClosed` key, the gate's top-level `try` denies
-  (exit 2, reason on stderr) on any internal error when `runtime === "grok"` and
-  the command is a commit candidate; on Claude Code it keeps today's behaviour.
-  A timeout is still fail-open; `hooks.json` keeps `"timeout": 5` for the gate
-  (Grok's default) and the gate's own budget stays under it. This supersedes the
-  scope's "add `failClosed: true`" (decision Q1, 2026-11-30; the A1 session is
-  told through the shared notes folder).
+- **Fail-open is the runtime's rule for plugin hooks; enforcement does not live
+  in a plugin hook.** Grok documents no `failClosed` key (an unknown key such as
+  Claude's `onFailure: "block"` is tolerated but ignored), so no hook in
+  `hooks.json` is relied on to block anything. The commit boundary is the Git
+  `pre-commit` verifier, which Grok's hook policy never touches. The legacy
+  `pre-commit-gate.cjs` stays unregistered and keeps its 2.1.2 fail-closed
+  behaviour (GATE-13) for anyone who wires it by hand. Advisory hooks keep their
+  work under Grok's 5 s default timeout. This supersedes the scope's "add
+  `failClosed: true`" (decision Q1, 2026-11-30; the A1 session reached the same
+  conclusion independently, see the shared notes folder).
 - **Stop hook errors never continue the agent.** Any exception → no stdout → the
   agent stops normally (Grok's documented behaviour for a failed Stop hook).
 - **Updater:** `grok plugin update` failure is exit 4, skills unaffected (same
