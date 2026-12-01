@@ -212,6 +212,36 @@ command uses). The agent file documents that; `scripts/grok-acceptance.mjs`
 (AC-5.1) checks the tree is unchanged after a run. The plugin copy cannot set
 `bypassPermissions`, `mcpServers` or hooks (plugin-agent rule), and does not.
 
+**Artifact handoff under the sandbox.** `--sandbox read-only` allows writes only
+under `~/.grok/`, `/tmp` and `/var/tmp`, while `/oc-audit diff --read-only` is
+specified to write `audit/findings-<sha>.json` and a `handoffs.verification.verdict`
+entry in oc-code-auditor's checkpoint, both inside the repository. A sandboxed
+review therefore cannot complete the existing contract; the lane fixes this in two
+places instead of weakening either rule:
+
+1. **oc-code-auditor gains `--out <dir>`** (and honours `OPCHAIN_AUDIT_OUT`): with
+   it, `/oc-audit diff --read-only <range>` writes `findings-<sha>.json` **and**
+   `verdict-<sha>.json` (the exact `verification.verdict` handoff object, unbound)
+   to `<dir>` instead of `audit/` and `.checkpoints/`, and prints both paths on
+   its second report line. Without the flag, behaviour is unchanged.
+2. **The caller persists.** The evaluator is invoked as
+   `OPCHAIN_AUDIT_OUT=/tmp/opchain-eval/<sha> grok -p … --agent opchain-evaluator
+   --permission-mode plan --sandbox read-only --output-format json`; afterwards the
+   C3 mapper (`scripts/lib/grok-eval-map.mjs`, run outside the sandbox) copies
+   `findings-<sha>.json` to `audit/findings-<sha>.json` (adding `reviewer: "grok"`
+   and the `reviewers[]` entry), binds the verdict with
+   `node scripts/checkpoint.mjs handoff oc-code-auditor --policy code-review-diff-v1
+   --verdict <PASS|FAIL> --scope <range> --evidence audit/findings-<sha>.json`, and
+   writes `sprints/sprint-N/eval-round-M.md`. The Phase 6 grader reads the
+   persisted artifact and handoff exactly as it does for a Claude evaluator.
+
+The agent's body names the `--out` location (`$OPCHAIN_AUDIT_OUT`) in its
+invocation line, so a run without the variable fails loudly on the first write
+attempt rather than reporting a findings path that does not exist. AC-5.1 checks
+the sandboxed run's two files exist under `/tmp/opchain-eval/<sha>/`, AC-5.3
+checks the mapper persists them, and the working tree is unchanged between the
+two steps.
+
 ### C2 — `grok-build-plugin-cc` as a second reviewer
 
 In Claude Code, `/grok-build:review --base main` (xAI's plugin, v0.2.0) runs

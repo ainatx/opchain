@@ -147,10 +147,14 @@ PASS or CHALLENGED with the response id; CHALLENGED is a documented outcome
 
 ### AC-5.1
 `.grok/agents/opchain-evaluator.md` validates (`grok inspect --json` lists it) and
-`grok -p "<Phase 6 evaluator prompt>" --agent opchain-evaluator --permission-mode
-plan --sandbox read-only --output-format json` on a fixture diff produces a report
-with `skill_invoked:` first line and a findings path; the working tree is unchanged
-afterwards (acceptance).
+`OPCHAIN_AUDIT_OUT=/tmp/opchain-eval/<sha> grok -p "<Phase 6 evaluator prompt>"
+--agent opchain-evaluator --permission-mode plan --sandbox read-only
+--output-format json` on a fixture diff produces a report with `skill_invoked:`
+first line and, on the second line, the two paths it wrote under
+`/tmp/opchain-eval/<sha>/` (`findings-<sha>.json`, `verdict-<sha>.json`); both
+files exist; the repository working tree is unchanged afterwards (acceptance).
+A run without `OPCHAIN_AUDIT_OUT` fails on its first write and reports no
+findings path (negative case).
 
 ### AC-5.2
 `audit/findings-<sha>.json` with `reviewer: "grok"` entries validates against the
@@ -158,9 +162,14 @@ findings schema; oc-code-auditor's Verifier and the Phase 6 report render the
 reviewer column (Vitest on a fixture artifact).
 
 ### AC-5.3
-Headless mapping: `grok -p` `json` result → `sprints/sprint-N/eval-round-M.md`
-fields (`stopReason`, `num_turns`, `total_cost_usd`, structured output) via a pure
-mapper with unit tests on the committed sample result.
+Headless mapping and persistence: `scripts/lib/grok-eval-map.mjs` turns the
+`grok -p` `json` result into `sprints/sprint-N/eval-round-M.md` fields
+(`stopReason`, `num_turns`, `total_cost_usd`, structured output), copies
+`findings-<sha>.json` from `OPCHAIN_AUDIT_OUT` to `audit/findings-<sha>.json`
+with `reviewer: "grok"` and the `reviewers[]` entry, and binds the verdict file
+through `checkpoint.mjs handoff oc-code-auditor --policy code-review-diff-v1`. Unit
+tests on the committed sample result and sample out-dir; the Phase 6 grader then
+reads the artifact and handoff as it does for a Claude evaluator.
 
 ## Test Data Strategy
 

@@ -218,7 +218,11 @@ No database. Four file schemas change or appear.
 Each finding gains `"reviewer": "claude" | "grok"` (absent = `claude`) and the
 artifact gains top-level `"reviewers": [{ "id": "grok", "tool": "grok-build-plugin-cc /grok-build:review", "model": "grok-4.7", "effort": "high" }]`.
 oc-code-auditor's Verifier treats a `grok` finding like any other; the Phase 6
-report lists reviewer per finding.
+report lists reviewer per finding. A sandboxed Grok evaluator cannot write this
+file itself (`--sandbox read-only`): `/oc-audit diff --read-only` gains
+`--out <dir>` / `OPCHAIN_AUDIT_OUT` and writes `findings-<sha>.json` plus an
+unbound `verdict-<sha>.json` there; the C3 mapper persists them into `audit/` and
+binds the handoff from outside the sandbox (`11-ai-architecture.md` §C1).
 
 ### `skills/<id>/SKILL.md` frontmatter — additive
 
