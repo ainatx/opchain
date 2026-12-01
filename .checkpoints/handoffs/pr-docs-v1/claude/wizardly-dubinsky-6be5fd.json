@@ -1,21 +1,21 @@
 {
-  "id": "oc-docs-forge-pr-docs-v1-bc8ffccc4c17",
+  "id": "oc-docs-forge-pr-docs-v1-b53e9c375ea8",
   "contract_version": "1.0",
   "type": "verification.verdict",
-  "created_at": "2026-12-01T02:44:39.605Z",
-  "verified_at": "2026-12-01T02:44:39.605Z",
+  "created_at": "2026-12-01T07:14:13.572Z",
+  "verified_at": "2026-12-01T07:14:13.572Z",
   "producer": {
     "skill": "oc-docs-forge",
-    "run_id": "pr-docs-v1-2026-12-01T02:44:39.605Z"
+    "run_id": "pr-docs-v1-2026-12-01T07:14:13.572Z"
   },
   "candidate": {
     "kind": "git_tree_projection",
-    "id": "sha256:bc8ffccc4c170920c54f2699eded16727b2d07a7243ca5297c41628f96f6c520"
+    "id": "sha256:b53e9c375ea86d9da03b3752de4e209120d8a86adbea6acd2151798290f0a205"
   },
   "payload": {
     "verdict": "PASS",
     "policy": "pr-docs-v1",
-    "scope": "spec/00,02,04,06,07,10,11 + stubs 01/03/05/08/09; .checkpoints/oc-app-architect.checkpoint.json (v2.2 Grok spec PR, incl. Git-verifier correction and sandbox artifact handoff)",
+    "scope": "spec/00,02,04,06,07,10,11 + stubs 01/03/05/08/09; .checkpoints/oc-app-architect.checkpoint.json (v2.2 Grok spec PR, incl. Git-verifier correction and sandbox artifact handoff; rebased onto main 1ffcc9ef after #702)",
     "evidence": [
       "spec/ tree is the reader-facing documentation; README/CHANGELOG/SKILL.md/docs unchanged; follow-ups listed in the packet"
     ]

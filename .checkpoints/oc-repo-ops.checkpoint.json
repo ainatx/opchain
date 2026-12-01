@@ -24,7 +24,8 @@
     "verdict": "PASS",
     "blocking_findings": [],
     "warnings": [
-      "spec/01,03,05,08,09 are scaffold stubs carrying their producer line (by design; not in the v2.2 scope)"
+      "spec/01,03,05,08,09 are scaffold stubs carrying their producer line (by design; not in the v2.2 scope)",
+      "tests/time/surfaces.test.mjs local 500 ms budget fails on this machine on untouched origin/main too (CI and the gate use 1500 ms); not part of this PR"
     ],
     "docs_packet_verified": true,
     "catalog_verified": true,
@@ -35,7 +36,7 @@
     "last_verify": {
       "at": "2026-12-01T02:04:54.033Z",
       "branch": "claude/wizardly-dubinsky-6be5fd",
-      "base": "origin/main@a72dfdf9",
+      "base": "origin/main@1ffcc9ef",
       "verdict": "PASS",
       "blocking_findings": []
     }
