@@ -1,0 +1,23 @@
+{
+  "id": "oc-repo-ops-pr-readiness-v1-4fe6a51ac7d6",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-12-01T00:41:13.250Z",
+  "verified_at": "2026-12-01T00:41:13.250Z",
+  "producer": {
+    "skill": "oc-repo-ops",
+    "run_id": "pr-readiness-v1-2026-12-01T00:41:13.250Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:4fe6a51ac7d63accdd3bf448b1d99a1ea7f88b5c419b46050515588f96c8a528"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-readiness-v1",
+    "scope": "docs/plans/2026-11-30-grok-optimization-scope.md, .checkpoints/oc-app-architect.checkpoint.json, .checkpoints/oc-git-ops.checkpoint.json",
+    "evidence": [
+      "Rebased onto origin/main; no catalog/generated surface touched; no lock files; no temp/binary files; cited paths resolve or are named 2.2 deliverables"
+    ]
+  }
+}

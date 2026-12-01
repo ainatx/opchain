@@ -1,0 +1,23 @@
+{
+  "id": "oc-docs-forge-pr-docs-v1-4fe6a51ac7d6",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-12-01T00:41:12.878Z",
+  "verified_at": "2026-12-01T00:41:12.878Z",
+  "producer": {
+    "skill": "oc-docs-forge",
+    "run_id": "pr-docs-v1-2026-12-01T00:41:12.878Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:4fe6a51ac7d63accdd3bf448b1d99a1ea7f88b5c419b46050515588f96c8a528"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-docs-v1",
+    "scope": "docs/plans/2026-11-30-grok-optimization-scope.md, .checkpoints/oc-app-architect.checkpoint.json, .checkpoints/oc-git-ops.checkpoint.json",
+    "evidence": [
+      "Planning-only PR on origin/main; scope doc gained the second-round rulings (§6 release shape, §8 table); no README/CHANGELOG/runbook/SKILL.md surface changed"
+    ]
+  }
+}

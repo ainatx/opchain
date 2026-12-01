@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-01T16:58:00Z",
-  "updated_at": "2026-11-11T03:18:23.839Z",
-  "phase": "pr-open",
-  "step": "repo-cleanup-2026-11-10",
-  "status": "in_progress",
-  "progress_summary": "2026-11-09: merged #681 (Lighthouse fork-comment fix, squash dcb19d8a), #680 (managed AGENTS.md section by dag618, squash b392ac37) and #682 (release v2.1.1, landed as a fast-forward of main to 2d22e630 because the signed tag v2.1.1 had been pushed on the PR head before the merge). Tag v2.1.1 is signed, on origin and an ancestor of main; check-release-tag PASS from main.",
+  "updated_at": "2026-12-01T00:45:59.608Z",
+  "phase": "build",
+  "step": "pr-700-open",
+  "status": "complete",
+  "progress_summary": "Opened PR #700 (v2.2 Grok scope doc) via the docs-path pre-PR gate; rebased onto main, evidence re-bound twice (rebase, then the second-round rulings commit), evidence:pr PASS at 08d22cc1; squash auto-merge armed.",
   "progress_table": [
     {
       "id": "v1.9-release-pr",
@@ -162,9 +162,9 @@
   },
   "blockers": [],
   "next_actions": [
-    "Owner merges #686 (human DCO squash), then fast-forward the main checkout",
-    "#651 astro group: land with the Astro migration, not alone",
-    "Local worktree sweep: 49 worktrees, 13 with dirty files; main checkout 13 behind origin/main with 85 dirty paths"
+    "PR ainatx/opchain#700 (v2.2 Grok scope) is open with squash auto-merge armed at head 08d22cc1; nothing to do unless CI goes red",
+    "After #700 merges: the A1 2.1.2 patch PR (own session), then the 2.2 spec PR (own session)",
+    "#651 astro group: land with the Astro migration, not alone"
   ],
   "skill_state": {
     "current_branch": "claude/competent-raman-864dee",
@@ -791,7 +791,15 @@
         669,
         651
       ]
+    },
+    "last_pr": {
+      "number": 700,
+      "url": "https://github.com/ainatx/opchain/pull/700",
+      "branch": "claude/opchain-grok-optimization-8f6aa3",
+      "head": "08d22cc13dce74108677f8d1ba6ed7010f76135c",
+      "auto_merge": "squash",
+      "opened_at": "2026-12-01T00:45:59.415Z"
     }
   },
-  "record_updated_at": "2026-11-11T03:18:23.839Z"
+  "record_updated_at": "2026-12-01T00:45:59.608Z"
 }
