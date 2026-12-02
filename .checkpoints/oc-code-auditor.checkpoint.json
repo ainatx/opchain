@@ -4,17 +4,16 @@
   "project": "opchain.dev",
   "project_dir": "/private/tmp/opchain-prod-2.0.1",
   "created_at": "2026-07-04T00:00:00Z",
-  "updated_at": "2026-11-10T00:00:24.605Z",
+  "updated_at": "2026-12-01T17:42:03.879Z",
   "phase": "audit",
-  "step": "pre-deploy-v2.1.1-2d22e630",
+  "step": "pre-deploy-v2.1.2-e7b0ffb3",
   "status": "complete",
-  "progress_summary": "Pre-deploy audit 2026-11-09 of the 2.1.1 release candidate 2d22e630 (delta from the 2.1.0 PASS at 79316438: #680 managed AGENTS.md section, #681 Lighthouse fork-comment fix, #678 baseline, the 2.1.1 cut): PASS, grade A-, 0 CRITICAL / 0 HIGH / 1 MEDIUM carried (zod 4.6.5 advisory, re-verified unreachable: no array schema in the Worker) / 4 LOW (3 new on the AGENTS.md section: blocked-enrollment edge, unterminated start marker duplicates, no updater-installer parity test; 1 carried deploy.mjs guard). The findings_by_severity totals in skill_state are the 2026-09 full-audit census, all closed (loop_state closed), not open findings. Before the 2.2 cut ships ow-tools: Pillow 13.0.0 and certifi 2026.10.18 in plugins/ow-tools/python/uv.lock (6 critical Dependabot alerts, not shipped in 2.1.x).",
+  "progress_summary": "Grade A-; 0 CRITICAL, 0 HIGH open. Pre-deploy delta audit 2026-12-01 of the 2.1.2 candidate e7b0ffb3 against the 2.1.1 PASS (2d22e630): hooks envelope reader and fail-closed legacy gate read in full, checkpoint lock-file ignore, nine Dependabot bumps (root audit 0, zod advisory closed at the Worker runtime), a11y labels; Worker src delta is generated catalog data only. Carried MEDIUM: ow-tools uv.lock residue (withheld output). 4 LOW (site build-time advisories, unregistered gate, Grok deny untested live, deploy guard), 3 INFO. Full vitest 183/10996 PASS; hook fixtures 386/386. pre-deploy-code-audit-v1 PASS bound to sha256:b53e9c37.",
   "blockers": [],
   "next_actions": [
-    "Bump zod to 4.6.6 (in-range ^4.6.5, GHSA-mrhx-c7xc-m3w5) in a follow-up lockfile PR",
-    "Before the 2.2 cut: bump Pillow to 13.0.0 and certifi to 2026.10.18 in plugins/ow-tools/python/uv.lock (6 critical alerts) before ow-tools ships",
-    "AGENTS.md section follow-ups: test for the managed pre-commit hook instead of the runtime directory; report a start marker without an end marker as a skip; add an updater-installer parity test",
-    "Consider refusing OPCHAIN_SHIP_WORK=1 in the scripts/deploy.mjs production path"
+    "After the 2.1.2 deploy lands, refresh .github/monitoring/release-baseline.json (runtime block e7b0ffb3) and open the baseline PR",
+    "Dependabot pass on site/: astro ^7.4.7, undici >=7.30.1",
+    "Resolve the ow-tools uv.lock Pillow/certifi residue before the 2.2 cut"
   ],
   "eval_scores": [
     {
@@ -185,7 +184,7 @@
         "verdict": "no findings"
       }
     ],
-    "verified_for_sha": "2d22e6300bf5ea1491f561d55707e2eee107e5ff",
+    "verified_for_sha": "5ff91efa4200631c644a4d327bfd6064b8886c58",
     "current_finding": "F-001"
   },
   "handoffs": [
@@ -831,6 +830,29 @@
           "src/lib/schemas.js"
         ]
       }
+    },
+    {
+      "id": "oc-code-auditor-pre-deploy-code-audit-v1-b53e9c375ea8",
+      "contract_version": "1.0",
+      "type": "verification.verdict",
+      "created_at": "2026-12-01T17:42:03.364Z",
+      "verified_at": "2026-12-01T17:42:03.364Z",
+      "producer": {
+        "skill": "oc-code-auditor",
+        "run_id": "pre-deploy-code-audit-v1-2026-12-01T17:42:03.364Z"
+      },
+      "candidate": {
+        "kind": "git_tree_projection",
+        "id": "sha256:b53e9c375ea86d9da03b3752de4e209120d8a86adbea6acd2151798290f0a205"
+      },
+      "payload": {
+        "verdict": "PASS",
+        "policy": "pre-deploy-code-audit-v1",
+        "scope": "Pre-deploy audit of the 2.1.2 candidate e7b0ffb3 (origin/main; signed tag v2.1.2 at 1ffcc9ef, the docs-only #701 on top), delta since the PASSED 2.1.1 audit (2d22e630): #683/#684 evidence + baseline; #685 checkpoint lock-file ignore (ensureRuntimeIgnore append-only, symlink-skipped, non-fatal); #686 nine Dependabot bumps (root: js-yaml 5.5.0, vitest 5.1.0, wrangler 4.160.0, zod 4.6.7 — closes GHSA-mrhx-c7xc-m3w5 at the Worker runtime; site: isomorphic-dompurify 4.7.0, marked 18.2.0, axe 4.14.0, playwright 1.65.0), bundles regenerated and verified byte-identical (checkpoint.mjs, prompt-engine.mjs in oc-telemetry-ops/oc-update); #691 a11y Label in Name (aria-labels replaced by visible text / visually-hidden span; chip label set via setAttribute from textContent); #702 release 2.1.2: new hooks/lib/envelope.cjs read in full (pure parser, readFileSync(0) only, never throws, Claude→Grok tool table, runtime detection by keys), pre-commit-gate fails closed on unreadable/unknown/commandless input (still unregistered since 1.9.2), route-redirect/session-state/next-suggestion/route-prompt read through it with fail-open preserved; lockstep bumps, changelog card, generated catalogs current (gen-mcp-catalog, gen-route-spec no drift; sync-bundles, sync-plugin-skills, gen-catalog 36+9, check-skill-contracts, check-release-surfaces 24/24 PASS). Deployed Worker delta is src/generated/mcp-catalog.json only; wrangler.jsonc/build.mjs/src/index.js/src/lib unchanged. 0 CRITICAL / 0 HIGH. Carried MEDIUM: ow-tools uv.lock Dependabot residue (Pillow/certifi/filelock), withheld from every 2.1.x output. LOW x4: site lockfile advisories build/dev-time only (undici<7.30.1, zod 4.5.4 via astro, qs, basic-ftp; astro GHSA-r3h5 needs @astrojs/node — not used, GHSA-mh32 needs dynamic tag names — none in site/src; output static); legacy gate fail-closed has no live effect while unregistered; Grok deny JSON for route-redirect not exercised on a real Grok run; deploy.mjs OPCHAIN_SHIP_WORK guard (carried). INFO: ensureRuntimeIgnore writes .checkpoints/.gitignore on first checkpoint write; HEAD /api/health 404 without no-store (pre-existing); baseline runtime block stale until this deploy. Secret scan of the delta clean; no new spawn/exec/eval. Executable verification: A receipt covers tree 842505ee; independent CI=1 vitest run on this tree 183 files / 10996 passed / 15 skipped / 0 failed; hook fixtures 386/386 under claude+grok shapes; every delta PR merged 4/4 green. Grade A-.",
+        "evidence": [
+          "plugins/opchain/hooks/lib/envelope.cjs, plugins/opchain/hooks/pre-commit-gate.cjs, plugins/opchain/hooks/route-redirect.cjs, plugins/opchain/hooks/session-state.cjs, plugins/opchain/hooks/next-suggestion.cjs, plugins/opchain/hooks/route-prompt.cjs, scripts/checkpoint.mjs, scripts/install-git-drivers.mjs, scripts/runtime/prompt-engine.mjs, site/src/pages/architecture.astro, site/src/components/Header.astro, package.json, site/package.json"
+        ]
+      }
     }
   ],
   "latest_pre_deploy": {
@@ -840,7 +862,7 @@
     "blocking_findings": 0,
     "target": "staging preview from claude/staging-preview-2-1"
   },
-  "record_updated_at": "2026-11-10T00:00:24.605Z",
+  "record_updated_at": "2026-12-01T17:42:03.879Z",
   "recently_done": [
     {
       "at": "2026-09-21T13:40:12.755Z",

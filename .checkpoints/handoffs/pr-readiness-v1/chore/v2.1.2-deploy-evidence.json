@@ -1,0 +1,23 @@
+{
+  "id": "oc-repo-ops-pr-readiness-v1-b53e9c375ea8",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-12-01T17:43:03.016Z",
+  "verified_at": "2026-12-01T17:43:03.016Z",
+  "producer": {
+    "skill": "oc-repo-ops",
+    "run_id": "pr-readiness-v1-2026-12-01T17:43:03.016Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:b53e9c375ea86d9da03b3752de4e209120d8a86adbea6acd2151798290f0a205"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-readiness-v1",
+    "scope": ".checkpoints/ only (release, code-auditor, security-auditor checkpoints; pr-docs-v1 and pr-readiness-v1 handoffs)",
+    "evidence": [
+      "Tree projection identical to origin/main e7b0ffb3; generated catalogs current (gen-mcp-catalog, gen-route-spec no drift); sync-bundles, sync-plugin-skills, gen-catalog, check-skill-contracts, check-release-surfaces pass; no untracked or orphaned files; .checkpoints/*.lock ignored; checkpoint:validate passes"
+    ]
+  }
+}
