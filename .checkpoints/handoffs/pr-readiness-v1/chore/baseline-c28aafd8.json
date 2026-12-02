@@ -1,0 +1,23 @@
+{
+  "id": "oc-repo-ops-pr-readiness-v1-4784b8411263",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-12-02T02:59:05.769Z",
+  "verified_at": "2026-12-02T02:59:05.769Z",
+  "producer": {
+    "skill": "oc-repo-ops",
+    "run_id": "pr-readiness-v1-2026-12-02T02:59:05.769Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:4784b8411263b6b4e36d9c4e68d9dd1071d0b7439094515a06dba5133605d4cb"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-readiness-v1",
+    "scope": "same two files",
+    "evidence": [
+      "deploy-diff green on the new baseline (0 deploy-relevant paths); checkpoint:validate passes for the tracked files; tree clean; no generated artifacts touched; gitignore policy unchanged"
+    ]
+  }
+}

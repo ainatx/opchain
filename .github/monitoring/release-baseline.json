@@ -2,20 +2,20 @@
   "schemaVersion": 1,
   "status": "approved-release-baseline",
   "release": {
-    "tag": "v2.1.1",
-    "tagObject": "1052e0691b860c88601923d67f553f74782a18ec",
-    "sourceSha": "2d22e6300bf5ea1491f561d55707e2eee107e5ff",
-    "sourceShortSha": "2d22e630"
+    "tag": "v2.1.2",
+    "tagObject": "6b705a5ce65783113313082f89fa08d7a2376c52",
+    "sourceSha": "1ffcc9efaaef94e76cb981a570450b7f4e3e427e",
+    "sourceShortSha": "1ffcc9ef"
   },
   "environments": {
     "staging": {
       "worker": "opchain-staging",
       "hostname": "staging.opchain.dev",
       "domainEnvironment": "production",
-      "deploymentId": "71de91d6-7ed0-4719-a3db-303abbdd0944",
-      "versionId": "a3e0cf23-e3a1-47be-bad5-1acb57b5efe3",
+      "deploymentId": "f1976531-7f44-4612-b680-e18be1a15be0",
+      "versionId": "ee588832-3ca9-47f3-a9cc-c537dc670641",
       "trafficPercentage": 100,
-      "scriptEtag": "7ca44ab0349066b18d54b62306a7e062c443f1ef9bed903c3b31ac1f27d982ed",
+      "scriptEtag": "5c74b51f3406f2475414f7fc0372a513aa09b3dd43f5c359eddbd2be8f19c6a6",
       "handlers": [
         "fetch"
       ],
@@ -37,10 +37,10 @@
       "worker": "opchain-dev",
       "hostname": "opchain.dev",
       "domainEnvironment": "production",
-      "deploymentId": "88dab055-0bd9-4707-8899-a828b1885889",
-      "versionId": "2aa20c7e-d52d-4bb0-b1a1-e9f0ae445beb",
+      "deploymentId": "a2316438-749a-45fe-bfa3-ecb0ab85cb41",
+      "versionId": "d55abbe6-1041-412d-a842-fc5f9c9c9cf4",
       "trafficPercentage": 100,
-      "scriptEtag": "7ca44ab0349066b18d54b62306a7e062c443f1ef9bed903c3b31ac1f27d982ed",
+      "scriptEtag": "5c74b51f3406f2475414f7fc0372a513aa09b3dd43f5c359eddbd2be8f19c6a6",
       "handlers": [
         "fetch"
       ],
@@ -91,13 +91,13 @@
     ]
   },
   "pointInTimeEvidence": {
-    "healthVersion": "084b5826",
+    "healthVersion": "c28aafd8",
     "continuousCustomDomainProbe": false,
-    "note": "Production and staging both serve origin/main 084b5826, the signed v2.1.1 release (2d22e630, #682) plus the checkpoint-only evidence commit #683, as of 2026-11-10T01:30Z: production deployment 88dab055-0bd9-4707-8899-a828b1885889 / version 2aa20c7e-d52d-4bb0-b1a1-e9f0ae445beb, staging deployment 71de91d6-7ed0-4719-a3db-303abbdd0944 / version a3e0cf23-e3a1-47be-bad5-1acb57b5efe3; both recorded by scripts/deploy.mjs --refresh-baseline after the live smoke suites passed. No Cloudflare API token on the release laptop, so the control-plane check ran as a Canary workflow run on the baseline branch."
+    "note": "Production and staging both serve origin/main c28aafd8, the signed v2.1.2 release (1ffcc9ef, #702) plus the docs-only spec commit #701 and the checkpoint-only evidence commit #703, as of 2026-12-02T02:50Z: production deployment a2316438-749a-45fe-bfa3-ecb0ab85cb41 / version d55abbe6-1041-412d-a842-fc5f9c9c9cf4, staging deployment f1976531-7f44-4612-b680-e18be1a15be0 / version ee588832-3ca9-47f3-a9cc-c537dc670641; both recorded from the wrangler deployment and version inventories with scripts/deploy.mjs refreshBaseline after the live hardening replays and smoke suites passed. No Cloudflare API token on the release laptop, so the control-plane check ran as a Canary workflow run on the baseline branch."
   },
   "runtime": {
-    "sha": "084b582638f47d624af6b898f5f17255ed6b6a91",
-    "shortSha": "084b5826",
-    "approval": "One post-tag commit from main after v2.1.1 (2d22e630): #683 chore(evidence), which adds the pre-deploy code audit and security posture verdicts for the release. It changes .checkpoints/ only, so the deployed source is the tagged release; it merged through a pull request with green CI. Deployed to staging and production by scripts/deploy.mjs on 2026-11-10 after the live hardening replay and smoke suite passed."
+    "sha": "c28aafd852afb7f0e0919794dfc2ed9d361c25ad",
+    "shortSha": "c28aafd8",
+    "approval": "Two post-tag commits from main after v2.1.2 (1ffcc9ef): #701 docs(spec) e7b0ffb3, which adds the v2.2 spec set under spec/, and #703 chore(evidence) c28aafd8, which binds the pre-deploy code audit and security posture verdicts for the release. Together they change spec/ and .checkpoints/ only, so the deployed source is the tagged release; both merged through pull requests with green CI. Deployed to staging and production by scripts/deploy.mjs on 2026-12-02 after the live hardening replay and smoke suites passed."
   }
 }
