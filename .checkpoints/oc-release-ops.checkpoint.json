@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-01T16:26:23.483Z",
+  "updated_at": "2026-12-02T02:48:57.416Z",
   "skill": "oc-release-ops",
-  "phase": "release_pr",
-  "step": "v2.1.2-tagged",
+  "phase": "monitoring",
+  "step": "v2.1.2-shipped-baseline-pr",
   "status": "in_progress",
-  "progress_summary": "v2.1.2: PR #702 merged as 1ffcc9ef, signed tag v2.1.2 pushed 2026-12-01 (registry publish run in progress). Next: owner runs npm run deploy:staging from a checkout at origin/main, then npm run deploy, then baseline refresh.",
+  "progress_summary": "v2.1.2 SHIPPED 2026-12-01 (CST): PR #702 merged as 1ffcc9ef, signed tag v2.1.2 (tag object 6b705a5c) pushed, registry publish run 46691067220 succeeded; #701 (spec docs) and #703 (pre-deploy evidence) merged on top, so staging and production serve origin/main c28aafd8 (staging deployment f1976531 / version ee588832, production a2316438 / d55abbe6), live hardening replay and smoke suites passed on both. Baseline refreshed on chore/baseline-c28aafd8 (release v2.1.2 + runtime c28aafd8); baseline PR and its Canary branch run are next.",
   "progress_table": [
     {
       "id": "scope",
@@ -80,14 +80,11 @@
   },
   "blockers": [],
   "next_actions": [
-    "v2.1.2: owner merges the release PR with gh pr merge --squash --auto once CI is green",
-    "v2.1.2: /oc-git-release 2.1.2 from the merged main commit (signed tag), then npm run deploy:staging, eyeball staging, npm run deploy, refresh .github/monitoring/release-baseline.json",
-    "v2.1.2: record release_pr/tag/staging/production blocks and set current_release.shipped_at",
-    "Merge the baseline PR (chore/baseline-084b5826) after its Canary run on the branch is green",
+    "v2.1.2: merge the baseline PR (chore/baseline-c28aafd8) after its Canary workflow_dispatch run on the branch is green; the scheduled Canary and Deploy lag stay red until it lands",
     "Flush the deferred Linear release ticket with /oc-release announce --retry-pm once the Linear connector is authorized",
-    "Follow-ups from the 2.1.1 audits: zod 4.6.6; AGENTS.md section (managed-hook test, unterminated marker, parity test, checkpoint-text-is-data wording)",
+    "Follow-ups from the 2.1.2 audits: Dependabot pass on site/ (astro ^7.4.7, undici >=7.30.1); AGENTS.md section (managed-hook test, unterminated marker, parity test, checkpoint-text-is-data wording); widen the 500 ms local budget in tests/time/surfaces.test.mjs; HEAD /api/health 404 without no-store",
     "2.1.x: remaining Track S audit items",
-    "2.2 cut: remove the baseline runtime block; fix Pillow and certifi in plugins/ow-tools/python/uv.lock before ow-tools ships; OPCHAIN_SHIP_WORK=1 on deploy + repo variable for the mirror; land #669"
+    "2.2 cut: remove the baseline runtime block; verify the Grok deny path live (A2/A3); fix Pillow and certifi in plugins/ow-tools/python/uv.lock before ow-tools ships; OPCHAIN_SHIP_WORK=1 on deploy + repo variable for the mirror; land #669"
   ],
   "pm_refs": [
     {
@@ -115,9 +112,9 @@
     "current_release": {
       "semver": "2.1.2",
       "theme": "Hooks that read Grok Build",
-      "phase": "staging",
+      "phase": "shipped",
       "started_at": "2026-11-30",
-      "shipped_at": null,
+      "shipped_at": "2026-12-01",
       "plan": "docs/plans/2026-11-30-grok-optimization-scope.md §A1 (work item A1 of the 2.2 Grok scope, shipped first as a patch)",
       "decisions": [
         "2026-11-30 (owner): A1, the hook envelope fix, ships first as patch v2.1.2 ahead of the 2.2 'opchain optimized for Grok' spec, because the plan read the PreToolUse gate as fail-open on Grok Build.",
@@ -142,6 +139,23 @@
         "signed": true,
         "pushed_at": "2026-12-01T07:30:00Z",
         "registry_publish_run": "https://github.com/ainatx/opchain/actions/runs/46691067220"
+      },
+      "staging": {
+        "status": "verified",
+        "health_version": "c28aafd8",
+        "deployment_id": "f1976531-7f44-4612-b680-e18be1a15be0",
+        "version_id": "ee588832-3ca9-47f3-a9cc-c537dc670641",
+        "rollback_version": "a3e0cf23-e3a1-47be-bad5-1acb57b5efe3",
+        "deployed_at": "2026-12-02T02:32:06Z"
+      },
+      "production": {
+        "status": "verified",
+        "health_version": "c28aafd8",
+        "deployment_id": "a2316438-749a-45fe-bfa3-ecb0ab85cb41",
+        "version_id": "d55abbe6-1041-412d-a842-fc5f9c9c9cf4",
+        "rollback_version": "2aa20c7e-d52d-4bb0-b1a1-e9f0ae445beb",
+        "rollback_used": false,
+        "deployed_at": "2026-12-02T02:44:57Z"
       }
     },
     "prior_release": {
@@ -184,39 +198,39 @@
       "url": "https://github.com/ainatx/opchain/pull/702",
       "branch": "claude/jovial-bose-f4fc43",
       "opened_at": "2026-12-01T02:39:15Z",
-      "state": "open",
-      "merge_sha": null,
-      "merged_at": null
+      "state": "merged",
+      "merge_sha": "1ffcc9efaaef94e76cb981a570450b7f4e3e427e",
+      "merged_at": "2026-12-01T07:10:54Z"
     },
     "tag": {
-      "name": "v2.1.1",
-      "tag_object": "1052e0691b860c88601923d67f553f74782a18ec",
-      "peeled_commit": "2d22e6300bf5ea1491f561d55707e2eee107e5ff",
+      "name": "v2.1.2",
+      "tag_object": "6b705a5ce65783113313082f89fa08d7a2376c52",
+      "peeled_commit": "1ffcc9efaaef94e76cb981a570450b7f4e3e427e",
       "signing_fingerprint": "66ED0CF12E9C51822AA1629BB4A90085A810B266",
-      "tagged_at": "2026-11-09T23:52:33Z",
+      "tagged_at": "2026-12-01T10:25:47-06:00",
       "local_gate": "PASS",
       "remote_gate": "PASS"
     },
     "publisher": {
-      "tag_run_id": "42723945950",
+      "tag_run_id": "46691067220",
       "registry_status": "workflow success",
-      "published_at": "2026-11-09T23:52:37Z"
+      "published_at": "2026-12-01T16:25:54Z"
     },
     "staging": {
       "status": "verified",
       "url": "https://staging.opchain.dev",
-      "health_version": "084b5826",
-      "deployment_id": "71de91d6-7ed0-4719-a3db-303abbdd0944",
-      "version_id": "a3e0cf23-e3a1-47be-bad5-1acb57b5efe3",
-      "rollback_version": "2e48fa0e-be04-41d6-a005-ff87cd0c8f55"
+      "health_version": "c28aafd8",
+      "deployment_id": "f1976531-7f44-4612-b680-e18be1a15be0",
+      "version_id": "ee588832-3ca9-47f3-a9cc-c537dc670641",
+      "rollback_version": "a3e0cf23-e3a1-47be-bad5-1acb57b5efe3"
     },
     "production": {
       "status": "verified",
       "url": "https://opchain.dev",
-      "health_version": "084b5826",
-      "deployment_id": "88dab055-0bd9-4707-8899-a828b1885889",
-      "version_id": "2aa20c7e-d52d-4bb0-b1a1-e9f0ae445beb",
-      "rollback_version": "451eb82d-6b5e-4484-95ea-82f03535072e",
+      "health_version": "c28aafd8",
+      "deployment_id": "a2316438-749a-45fe-bfa3-ecb0ab85cb41",
+      "version_id": "d55abbe6-1041-412d-a842-fc5f9c9c9cf4",
+      "rollback_version": "2aa20c7e-d52d-4bb0-b1a1-e9f0ae445beb",
       "rollback_used": false
     },
     "retention": {
@@ -242,7 +256,7 @@
       "label": "roadmap:shipped"
     },
     "monitoring": {
-      "baseline_branch": "chore/baseline-084b5826",
+      "baseline_branch": "chore/baseline-c28aafd8",
       "baseline_pr": null,
       "canary_conclusion": null,
       "deploy_lag_conclusion": null
@@ -310,7 +324,7 @@
       "prod_health": "d4f926b"
     }
   },
-  "record_updated_at": "2026-12-01T16:26:23.483Z",
+  "record_updated_at": "2026-12-02T02:48:57.416Z",
   "pm_deferred_actions": [
     {
       "id": "deferred-2026-09-21T19:53:16Z-7f2f",
