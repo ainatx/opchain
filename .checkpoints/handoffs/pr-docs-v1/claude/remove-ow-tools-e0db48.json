@@ -1,0 +1,25 @@
+{
+  "id": "oc-docs-forge-pr-docs-v1-fbade4e709fc",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-12-03T22:31:57.246Z",
+  "verified_at": "2026-12-03T22:31:57.246Z",
+  "producer": {
+    "skill": "oc-docs-forge",
+    "run_id": "pr-docs-v1-2026-12-03T22:31:57.246Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:fbade4e709fc421bd92b25c8e4df7731958d3b7a54d618bdd2c1a6e9186f2f6f"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-docs-v1",
+    "scope": "PR-R ow-tools removal: docs that offered or shipped ow-tools updated (CLAUDE.md, RELEASING, mirror README and SECURITY, oc-update SKILL.md, changelog page); old records and skills-work text unchanged; CHANGELOG 2.2 entry listed as a follow-up.",
+    "evidence": [
+      "docs/governance/RELEASING.md",
+      "skills/oc-update/SKILL.md",
+      "mirror/README.md"
+    ]
+  }
+}
