@@ -1,6 +1,6 @@
 # opchain optimized for Grok — scope of the additional work
 
-**Status:** discovery output (oc-app-architect Phase 1), 2026-11-30. Owner decisions recorded in §8 the same day; spec (Phase 2) not started.
+**Status:** discovery output (oc-app-architect Phase 1), 2026-11-30. Owner decisions recorded in §8 the same day. Spec merged in #701 (`spec/`, e7b0ffb3); sprint plan in `sprints/release-2.2/sprint-plan.md` (2026-12-02). Spec Q1 replaces the §8 A1 `failClosed` row: Grok has no such key, and the Git pre-commit verifier is the boundary.
 **Question answered:** what additional work, code and components opchain needs to be
 delivered "optimized for Grok".
 **Sources:** the official Grok Build repository (`xai-org/grok-build`, Apache-2.0, user

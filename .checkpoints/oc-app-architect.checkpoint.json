@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-07T00:00:00Z",
-  "updated_at": "2026-12-01T01:44:40.033Z",
-  "phase": "spec",
-  "step": "v22-grok-spec-gate",
+  "updated_at": "2026-12-03T03:11:07.965Z",
+  "phase": "sprint-plan-approved",
+  "step": "v22-grok-s0",
   "status": "in_progress",
-  "progress_summary": "v2.2 Grok spec approved 2026-11-30 (spec/00,02,04,06,07,10,11; six decisions Q1-Q6 recorded in spec/00-project-overview.md). Spec PR next, then /oc-roadmap. A1 ships separately as 2.1.2 (sibling session). A4 decided after the AC-3.3 route eval.",
+  "progress_summary": "v2.2 Grok sprint plan approved 2026-12-02 (sprints/release-2.2/sprint-plan.md: S0-S11, 86-114 Claude hours, 10-13 owner hours). Reviewed by Codex twice (71, 79) and revised. Gate answers: hand labels for AC-3.3, opchain and dose-app prompts only, one capped key, ow-tools removed in its own PR-R.",
   "progress_table": [
     {
       "id": "v20-spec",
@@ -142,13 +142,13 @@
     },
     {
       "id": "v21-ow-sprint-6",
-      "label": "Sprint 6: real use and the 2.1.0 cut (incl. Experimental router section)",
+      "label": "Sprint 6: real use and the ow- cut (waiting: the ow- release is shelved)",
       "status": "blocked"
     },
     {
       "id": "v21-track-e",
       "label": "Track E: enforcement + Jev router (JEV session; E0 merge now, E1/E2 measurement)",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "id": "v22-grok-discovery",
@@ -163,7 +163,7 @@
     {
       "id": "v212-a1-patch",
       "label": "v2.1.2 patch: A1 hook envelope (Grok run_terminal_command, failClosed, fixtures)",
-      "status": "not_started"
+      "status": "complete"
     },
     {
       "id": "v22-grok-spec",
@@ -178,6 +178,76 @@
     {
       "id": "v22-grok-sprint-plan",
       "label": "v2.2 Grok sprint plan (/oc-roadmap)",
+      "status": "complete"
+    },
+    {
+      "id": "v22-grok-sprint-plan-gate",
+      "label": "* v2.2 Grok sprint plan approval (approved 2026-12-02; Codex r1 71, r2 79, then fixed)",
+      "status": "complete"
+    },
+    {
+      "id": "v22-grok-s0",
+      "label": "v2.2 Grok: S0 plan PR and checkpoint cleanup",
+      "status": "in_progress"
+    },
+    {
+      "id": "v22-grok-pr-r",
+      "label": "v2.2 Grok: PR-R ow-tools removal (own session)",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s1",
+      "label": "v2.2 Grok: S1 Grok reality spike (laptop L1)",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s2",
+      "label": "v2.2 Grok: S2 Stop channel",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s3",
+      "label": "v2.2 Grok: S3 generated when-to-use",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s4",
+      "label": "v2.2 Grok: S4 acceptance harness and route eval",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s5",
+      "label": "v2.2 Grok: S5 oc-grok-api, cost tiers, agent-forge, B5",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s6",
+      "label": "v2.2 Grok: S6 oc-update Grok target",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s7",
+      "label": "v2.2 Grok: S7 /install Grok flow",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s8",
+      "label": "v2.2 Grok: S8 Grok evaluator lane",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s9",
+      "label": "v2.2 Grok: S9 combined cleanup",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s10",
+      "label": "v2.2 Grok: S10 acceptance run and A4 (laptop L2)",
+      "status": "not_started"
+    },
+    {
+      "id": "v22-grok-s11",
+      "label": "v2.2 Grok: S11 release cut v2.2.0 (laptop L3)",
       "status": "not_started"
     }
   ],
@@ -261,11 +331,10 @@
   },
   "blockers": [],
   "next_actions": [
-    "/oc-commit the spec set + checkpoint, then /oc-git-sync (docs path) to open the v2.2 spec PR; CI green = done for this session",
-    "/oc-roadmap for the v2.2 sprint plan: A2 (grok-stop.cjs, gen-when-to-use) + A3 (oc-update --target=grok, /install flow) + A5 (acceptance script, route-eval grok) first, then B1/B3/B4/B5, then C1-C3",
-    "A1 (2.1.2 patch, sibling session): Grok documents no failClosed key; the gate must deny on its own internal error (shared note 2026-11-30-grok-spec-findings.md)",
-    "Decide A4 wording after the AC-3.3 route eval on Grok",
-    "Re-point the 2.2 site/changelog surfaces staged for the ow- family at the Grok release (release-ops)"
+    "Open PR-1 (plan, scope-doc line, checkpoints only); CI green and merged = S0 done",
+    "After PR-1: PR-R ow-tools removal in its own session, and S1 laptop session L1 (needs the capped xAI key)",
+    "Wave 1 after S1: S2, S3, S4 (ask OQ3, OQ11, D1, D3, D8 at S2 start; D7, OQ17 at S4 start)",
+    "Decide A4 in S10, after the AC-3.3 route eval on Grok"
   ],
   "skill_state": {
     "feature": {
@@ -702,5 +771,5 @@
       "action": "Quick-feature: v2.0 asset hotfix (favicon, fallback OG card, architecture shade) on claude/v2-asset-hotfix after v2.0.0 shipped without it"
     }
   ],
-  "record_updated_at": "2026-12-01T01:44:40.033Z"
+  "record_updated_at": "2026-12-03T03:11:07.965Z"
 }

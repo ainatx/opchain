@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain/.claude/worktrees/agent-ac31c154410b8a429",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-01T02:04:54.232Z",
+  "updated_at": "2026-12-03T03:42:10.655Z",
   "skill": "oc-repo-ops",
   "phase": "pr-verify",
   "status": "complete",
   "step": "v22-grok-spec-pr",
-  "progress_summary": "PR readiness PASS for claude/wizardly-dubinsky-6be5fd @ 61d6937f (v2.2 Grok spec): docs packet bound (pr-docs-v1), no lock files tracked, gen-catalog + sync-plugin-skills + sync-bundles in sync, spec file references resolve (future build files and docs.grok.com paths excepted). One warning: five scaffold stubs remain by design.",
+  "progress_summary": "PR readiness PASS for the v2.2 Grok sprint plan (claude/v22-grok-roadmap @ b2cc3ae6).",
   "context_primer": {
     "key_decisions": [
       "Docs Forge packet required before every PR; this PR carries it inline.",
@@ -24,15 +24,14 @@
     "verdict": "PASS",
     "blocking_findings": [],
     "warnings": [
-      "spec/01,03,05,08,09 are scaffold stubs carrying their producer line (by design; not in the v2.2 scope)",
-      "tests/time/surfaces.test.mjs local 500 ms budget fails on this machine on untouched origin/main too (CI and the gate use 1500 ms); not part of this PR"
+      "sprint-plan.md is long (about 165 KB); Goal and Plan at a glance are the short version"
     ],
     "docs_packet_verified": true,
     "catalog_verified": true,
     "generated_artifacts_verified": true,
     "internal_links_verified": true,
     "related_untracked_files_staged": true,
-    "verified_for_sha": "61d6937f",
+    "verified_for_sha": "b2cc3ae6",
     "last_verify": {
       "at": "2026-12-01T02:04:54.033Z",
       "branch": "claude/wizardly-dubinsky-6be5fd",
@@ -2688,6 +2687,6 @@
       }
     }
   ],
-  "record_updated_at": "2026-12-01T02:04:54.232Z",
+  "record_updated_at": "2026-12-03T03:42:10.655Z",
   "blockers": []
 }
