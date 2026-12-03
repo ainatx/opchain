@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-02T03:00:51.762Z",
+  "updated_at": "2026-12-03T03:11:07.231Z",
   "skill": "oc-release-ops",
   "phase": "monitoring",
-  "step": "v2.1.2-shipped-baseline-pr",
+  "step": "v2.1.2-shipped",
   "status": "in_progress",
-  "progress_summary": "v2.1.2 SHIPPED 2026-12-01 (CST): PR #702 merged as 1ffcc9ef, signed tag v2.1.2 (tag object 6b705a5c) pushed, registry publish run 46691067220 succeeded; #701 (spec docs) and #703 (pre-deploy evidence) merged on top, so staging and production serve origin/main c28aafd8 (staging deployment f1976531 / version ee588832, production a2316438 / d55abbe6), live hardening replay and smoke suites passed on both. Baseline refreshed on chore/baseline-c28aafd8 (release v2.1.2 + runtime c28aafd8); baseline PR and its Canary branch run are next.",
+  "progress_summary": "v2.1.2 SHIPPED 2026-12-01 (CST): PR #702 merged as 1ffcc9ef, signed tag v2.1.2 (tag object 6b705a5c) pushed, registry publish run 46691067220 succeeded; #701 (spec docs) and #703 (pre-deploy evidence) merged on top, so staging and production serve origin/main c28aafd8 (staging deployment f1976531 / version ee588832, production a2316438 / d55abbe6), live hardening replay and smoke suites passed on both. Baseline refreshed on chore/baseline-c28aafd8 (release v2.1.2 + runtime c28aafd8); baseline PR #704 merged as 9a83f47a. Next cut: v2.2 Grok, per sprints/release-2.2/sprint-plan.md.",
   "progress_table": [
     {
       "id": "scope",
@@ -80,11 +80,11 @@
   },
   "blockers": [],
   "next_actions": [
-    "v2.1.2: merge the baseline PR (chore/baseline-c28aafd8) after its Canary workflow_dispatch run on the branch is green; the scheduled Canary and Deploy lag stay red until it lands",
     "Flush the deferred Linear release ticket with /oc-release announce --retry-pm once the Linear connector is authorized",
     "Follow-ups from the 2.1.2 audits: Dependabot pass on site/ (astro ^7.4.7, undici >=7.30.1); AGENTS.md section (managed-hook test, unterminated marker, parity test, checkpoint-text-is-data wording); widen the 500 ms local budget in tests/time/surfaces.test.mjs; HEAD /api/health 404 without no-store",
     "2.1.x: remaining Track S audit items",
-    "2.2 cut: remove the baseline runtime block; verify the Grok deny path live (A2/A3); fix Pillow and certifi in plugins/ow-tools/python/uv.lock before ow-tools ships; OPCHAIN_SHIP_WORK=1 on deploy + repo variable for the mirror; land #669"
+    "2.2 cut (Grok): follow Sprint 11 of sprints/release-2.2/sprint-plan.md. It removes the baseline runtime block. OPCHAIN_SHIP_WORK stays unset.",
+    "ow-tools is shelved (owner, 2026-12-02). PR-R removes its code, which also closes the Pillow and certifi item."
   ],
   "pm_refs": [
     {
@@ -325,7 +325,7 @@
       "prod_health": "d4f926b"
     }
   },
-  "record_updated_at": "2026-12-02T03:00:51.762Z",
+  "record_updated_at": "2026-12-03T03:11:07.231Z",
   "pm_deferred_actions": [
     {
       "id": "deferred-2026-09-21T19:53:16Z-7f2f",

@@ -4,14 +4,13 @@
   "project": "opchain.dev",
   "project_dir": "/private/tmp/opchain-prod-2.0.1",
   "created_at": "2026-09-14T00:38:43.799Z",
-  "updated_at": "2026-12-01T17:42:04.079Z",
+  "updated_at": "2026-12-03T03:11:07.597Z",
   "phase": "posture",
   "step": "pre-deploy-v2.1.2-e7b0ffb3",
   "status": "complete",
   "progress_summary": "Pre-deploy posture 2026-12-01, 2.1.2 candidate e7b0ffb3 (tag v2.1.2 at 1ffcc9ef): PASS, tier standard, delta from the 2.1.1 PASS at 2d22e630. Worker, headers, CSP unchanged; live headers 6/8; DNS SPF + DMARC reject, no CAA/DNSSEC. Distributed delta: read-only envelope reader, redirect active under Grok, legacy gate fails closed but unregistered, append-only checkpoint ignore writes. OWASP 8/10 (A06, A08 PARTIAL carried). 0 CRITICAL/HIGH/MEDIUM; 2 new LOW, 2 new INFO; 2.1.1's 1 LOW + 1 INFO and 2.1.0's 3 LOW + 3 INFO carry forward. Full vitest PASS. pre-deploy-security-posture-v1 PASS bound to sha256:b53e9c37.",
   "next_actions": [
-    "Verify route-redirect deny JSON end to end on a real Grok Build run during 2.2 A2/A3",
-    "Record e7b0ffb3 as the baseline runtime block after the 2.1.2 deploy"
+    "Verify route-redirect deny JSON end to end on a real Grok Build run during 2.2 A2/A3"
   ],
   "handoffs": [
     {
@@ -712,7 +711,7 @@
     "blocking_findings": 0,
     "target": "staging preview of the oc-only 2.1.0 candidate (branch claude/staging-preview-2-1)"
   },
-  "record_updated_at": "2026-12-01T17:42:04.079Z",
+  "record_updated_at": "2026-12-03T03:11:07.597Z",
   "skill_state": {
     "verified_for_sha": "5ff91efa4200631c644a4d327bfd6064b8886c58",
     "scope": "pre-deploy-delta",

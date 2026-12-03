@@ -4,11 +4,11 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-01T16:58:00Z",
-  "updated_at": "2026-12-01T02:10:07.844Z",
+  "updated_at": "2026-12-03T03:11:07.049Z",
   "phase": "pr",
-  "step": "pr-701-open",
+  "step": "v22-sprint-plan-pr",
   "status": "in_progress",
-  "progress_summary": "Opened ainatx/opchain#701 (claude/wizardly-dubinsky-6be5fd @ 89b0cfb5): the v2.2 Grok spec set + pre-PR evidence. Two gated commits (spec 61d6937f, evidence 89b0cfb5 with receipt reuse); docs-path pre-PR gate (oc-docs-forge packet, oc-repo-ops PASS, evidence:pr PASS). Awaiting CI; the owner merges (human DCO squash).",
+  "progress_summary": "#701 (v2.2 Grok spec) merged as e7b0ffb3 and #702 (v2.1.2) as 1ffcc9ef; v2.1.2 is tagged, deployed and baselined (#704). The v2.2 sprint plan is approved on claude/v22-grok-roadmap; its PR is next.",
   "progress_table": [
     {
       "id": "v1.9-release-pr",
@@ -162,9 +162,8 @@
   },
   "blockers": [],
   "next_actions": [
-    "Merge #701 when CI is green (human squash-merge per repo policy), then fast-forward the main checkout",
-    "After merge: /oc-roadmap for v2.2 in a fresh session; the A1 2.1.2 patch PR lands separately",
-    "After #702 merge (done, main 1ffcc9ef): /oc-git-release 2.1.2 (signed tag from the merged main commit), then npm run deploy:staging, npm run deploy, baseline refresh"
+    "Commit the v2.2 sprint plan and checkpoints, bind the PR evidence, push claude/v22-grok-roadmap and open PR-1",
+    "After PR-1 merges: start the ow-tools removal session (PR-R; see sprints/release-2.2/sprint-plan.md), before PR-2 opens"
   ],
   "skill_state": {
     "current_branch": "claude/competent-raman-864dee",
@@ -801,5 +800,5 @@
       "opened_at": "2026-12-01T00:45:59.415Z"
     }
   },
-  "record_updated_at": "2026-12-01T02:10:07.844Z"
+  "record_updated_at": "2026-12-03T03:11:07.049Z"
 }
