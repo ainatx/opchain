@@ -347,7 +347,7 @@
       "threshold": 0.5
     },
     "J9": {
-      "caller": "candidate: plugins/ow-tools transcript step, listing spans only; no ow- skill text changes",
+      "caller": "candidate: an ow- transcript step, listing spans only; no ow- skill text changes",
       "gold": "tests/fixtures/jev/J9/gold.jsonl",
       "id": "J9",
       "kind": "noul",

@@ -60,8 +60,7 @@ Note the licensing boundary for consumers: **releases ≤ 1.8.2 were MIT;
 The ow- planning skills are a second catalog (`catalogs.json`, `versionPolicy:
 "per-skill"`). Each `skills-work/<id>/SKILL.md` carries its own
 `metadata.version`, bumped only when that skill changes (`ow-start 1.2.0`,
-`ow-care 1.0.0`), with a `CHANGELOG.md` per skill. `plugins/ow-tools/` has its
-own version too (`plugin.json`). None of them is a release unit:
+`ow-care 1.0.0`), with a `CHANGELOG.md` per skill. None of them is a release unit:
 
 - **The ow- catalog ships with 2.2, not 2.1 (owner decision 2026-11-05).** 2.1.0
   is the Jev and enforcement release: oc- only. The ow- skills stay on `main` as
@@ -69,16 +68,16 @@ own version too (`plugin.json`). None of them is a release unit:
   `OPCHAIN_SHIP_WORK=1`: with it unset, `make-skills-zip.sh` and `sync-docs.sh`
   write no ow- zip or docs tree (and delete any an earlier build left),
   `build-site.sh` runs `check-work-install.mjs --expect-withheld` (fails if any
-  ow- output is in `public/`), and `mirror-public.yml` stages neither
-  `skills-work/` nor `plugins/ow-tools/` and strips the `<!-- ow:begin -->` ...
-  `<!-- ow:end -->` sections from the public README and SECURITY.md unless the
+  ow- output is in `public/`), and `mirror-public.yml` does not stage
+  `skills-work/` and strips the `<!-- ow:begin -->` ...
+  `<!-- ow:end -->` section from the public README unless the
   repository variable `OPCHAIN_SHIP_WORK` is `1`. The 2.2 release PR turns it on
   (set the variable, deploy with the env var) and carries everything below.
 - **One tag per release, `v<lockstep>`, and it covers both catalogs.** The
   release tag is the oc- lockstep semver (`skills/*/SKILL.md`), as today. No
-  ow- skill and no ow-tools version gets a tag of its own. The `skills/CHANGELOG.md`
-  entry for the release lists every ow- skill version and the ow-tools version
-  that ship under it (the first such entry is 2.2.0), so a tag resolves to a
+  ow- skill gets a tag of its own. The `skills/CHANGELOG.md`
+  entry for the release lists every ow- skill version
+  that ships under it, so a tag resolves to a
   known set of per-skill versions.
 - **`check-release-tag` reads `skills/` only, on purpose.** An ow- bump is not
   a release signal; the oc- catalog version is. The ow- scripts
@@ -89,20 +88,12 @@ own version too (`plugin.json`). None of them is a release unit:
 - **An ow- fix between releases is a patch release of the lockstep version**
   (the ow- skill bumps its own version; the oc- catalog bumps its patch so a
   tag follows), never an untagged deploy.
-- **ow-tools' marketplace pin (posture SA-001).** `plugins/ow-tools/.claude-plugin/marketplace.json`
-  follows the mirror's `main` only until the first release that ships
-  ow-tools (v2.2.0). At each cut from then on, the release PR sets `source.ref`
-  to the new tag (`v<lockstep>`); `mirror-public.yml` pushes every `v*` tag
-  to the mirror as a tag of the same name, so the ref resolves there and
-  survives the next force-push of `main`. `tests/ow-tools/plugin-shape.test.js`
-  holds the rule (ref `main` only while the catalog is below 2.1.0; otherwise
-  `v<catalog>` or an existing tag). The manifest's hash is published out of
-  band at `https://opchain.dev/work/ow-tools-security-manifest.sha256`
-  (built by `make-work-skills-zip.sh`), and the mirror's `SECURITY.md` says
-  how to compare it.
+- **ow-tools left this repository on 2026-12-03** (owner, 2026-12-02: shelved).
+  Its code, tests and history are in the private repo `ainatx/ow-tools`. Tags
+  up to v2.1.2 still contain it.
 
 Surfaces the cut touches for the ow- catalog: P2 (the changelog's per-skill
-version list), P5/P7 unchanged, plus `marketplace.json` `ref` (above) and the
+version list), P5/P7 unchanged, plus the
 `/work` pages' version table on the site (Track S).
 
 ## 3. The surface matrix

@@ -1,11 +1,10 @@
 // REL-01: distribution and integrity for the ow- catalog (skills-work/).
 // The ow- zips and docs tree refuse to build on a failed catalog check, the
 // clean-folder install check sees every file arrive, and the mirror carries
-// skills-work/ whole with release tags for the ow-tools pin (SA-001).
+// skills-work/ whole with release tags (SA-001).
 import { afterAll, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkWorkInstall, checkWorkWithheld } from "../scripts/check-work-install.mjs";
@@ -59,11 +58,6 @@ describe("make-work-skills-zip + sync-work-docs + check-work-install", SLOW, () 
     // The oc- outputs are untouched: no ow- skill in the oc- zip's namespace.
     expect(existsSync(join(pub, "opchain-skills.zip"))).toBe(false);
     expect(existsSync(join(pub, "skills"))).toBe(false);
-
-    // SA-001: the manifest's hash, published apart from the mirror, matches the tree.
-    const line = readFileSync(join(pub, "work", "ow-tools-security-manifest.sha256"), "utf8");
-    const manifest = readFileSync(join(ROOT, "plugins", "ow-tools", "SECURITY-MANIFEST.md"));
-    expect(line).toBe(`${createHash("sha256").update(manifest).digest("hex")}  SECURITY-MANIFEST.md\n`);
   });
 
   it("the install check reports a missing or changed file", () => {
@@ -197,21 +191,18 @@ describe("the ow- outputs are withheld unless OPCHAIN_SHIP_WORK=1", SLOW, () => 
     expect(r.problems.join("\n")).toMatch(/OPCHAIN_SHIP_WORK is not 1/);
   });
 
-  it("build-site runs the withheld check unless the switch is on, and the mirror stages the ow- tree and ow-tools only on the repository variable", () => {
+  it("build-site runs the withheld check unless the switch is on, and the mirror stages the ow- tree only on the repository variable", () => {
     const site = readFileSync(join(ROOT, "scripts", "build-site.sh"), "utf8");
     expect(site).toContain('node "${ROOT}/scripts/check-work-install.mjs" --expect-withheld');
     const wf = readFileSync(join(ROOT, ".github", "workflows", "mirror-public.yml"), "utf8");
     expect(wf).toContain("SHIP_WORK: ${{ vars.OPCHAIN_SHIP_WORK }}");
     expect(wf).toMatch(/if \[\[ "\$\{SHIP_WORK:-\}" == "1" \]\]; then\n\s+cp -R skills-work "\$STAGE\/skills-work"/);
-    expect(wf).toContain('rm -rf "$STAGE/plugins/ow-tools"');
-    for (const f of ["README.md", "SECURITY.md"]) {
-      const t = readFileSync(join(ROOT, "mirror", f), "utf8");
-      expect(t.split("<!-- ow:begin -->").length, f).toBe(2);
-      expect(t.indexOf("<!-- ow:begin -->"), f).toBeLessThan(t.indexOf("<!-- ow:end -->"));
-    }
+    const t = readFileSync(join(ROOT, "mirror", "README.md"), "utf8");
+    expect(t.split("<!-- ow:begin -->").length).toBe(2);
+    expect(t.indexOf("<!-- ow:begin -->")).toBeLessThan(t.indexOf("<!-- ow:end -->"));
   });
 
-  it("stripping the marked sections leaves no ow- or ow-tools mention in the public README and SECURITY.md", () => {
+  it("stripping the marked section leaves no ow- mention in the public README and SECURITY.md", () => {
     for (const f of ["README.md", "SECURITY.md"]) {
       const kept = readFileSync(join(ROOT, "mirror", f), "utf8").replace(/<!-- ow:begin -->[\s\S]*?<!-- ow:end -->\n/g, "");
       expect(kept, f).not.toMatch(/\bow-[a-z]|skills-work|opchain-work/);
@@ -241,6 +232,6 @@ describe("the public mirror carries the ow- catalog (REL-01) and release tags (S
     expect(readme).toContain("https://opchain.dev/opchain-work-skills.zip");
     expect(readme).toMatch(/skills-work\/ow-start .*\.claude\/skills\//);
     expect(readme).toContain("references/ow-protocol.md");
-    expect(readme).toContain("ow-tools-security-manifest.sha256");
+    expect(readme).not.toContain("ow-tools");
   });
 });

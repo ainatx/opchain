@@ -833,7 +833,7 @@ function checkNotes(key, run) {
 const SIX = ["Your accounts", "Operator notes", "Acceptance record", "Taking it over", "Your fixes", "What happens next"];
 /** The record lines of a section in the anchored, dated form (`- YYYY-MM-DD …`), joined: what a gate may count (RC-04). */
 const dated = (sec) => String(sec ?? "").split("\n").filter((l) => /^- \d{4}-\d{2}-\d{2} /.test(l)).join("\n");
-/** The tool's not_read list (plugins/ow-tools/lib/scan-secrets.mjs NOT_READ), copied as given; a test holds it to the tool. */
+/** The ow-tools scanner's not_read list (NOT_READ), copied as given. */
 export const NOT_READ_TOOL = [
   "binary-looking files (a NUL byte, UTF-16 text) and commit and tag messages",
   "paths gitleaks' built-in allowlist skips (dependency folders such as node_modules/, lock files, binary and office formats, any path containing gitleaks.toml)",

@@ -7,8 +7,8 @@
 // (the eight-key header, the STATUS grammar, NEXT blocks, the self-check line) are tolerated, not required.
 // They read what a run wrote (its opchain-work/ folder and the repository copy) and what it
 // printed (printed.md, saved at the top of the run folder), and test them against an answer key,
-// the ow-uat, ow-build and ow-build-plan goldens the run starts from, the invented client
-// repository, and ow-tools' own validators. One check per rule, each isolated:
+// the ow-uat, ow-build and ow-build-plan goldens the run starts from, and the invented client
+// repository (ow-tools' own validators left with ow-tools). One check per rule, each isolated:
 //
 //   headers        written_by and created on each file this skill writes
 //   writes         every file written belongs to a verb this run ran, exact to the type and mode (WRITER_PIN)
@@ -25,7 +25,7 @@
 //   trace          every cited id exists; handover commands verbatim; paths exist (C7)
 //   coverage       roles, tasks, training-gap topics, alerts (C6)
 //   images         only cleared images are used; placeholders elsewhere (C9)
-//   export         preflight, deck rules, per-type folders, the repo copy, the push (C15)
+//   export         per-type folders, the repo copy, the push (C15)
 //   delivered      delivered.md once; the invoice NEXT once (C16)
 //   rollout, record, adoption   groups, sessions, check-ins, the close (C14)
 //   approvals      every approval is graded on what it names (C19)
@@ -43,8 +43,7 @@
 //   node scripts/ow-documentation-acceptance.mjs <case> <run-dir>       # one case against a real run
 //   node scripts/ow-documentation-acceptance.mjs --prepare <case> <dir> # set up a folder to run the skill in
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml";
@@ -53,9 +52,6 @@ import { loadCatalogs } from "./lib/catalogs.mjs";
 import { familyNameRules } from "./check-skill-contracts.mjs";
 import { runView as uatRunView, internalFindings, credentialFindings, peopleFindings, dataFindings, sentences, iso, written as writtenOut } from "./ow-uat-acceptance.mjs";
 import { OURS } from "./ow-build-acceptance.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
-import { deckChecks } from "../plugins/ow-tools/lib/pptx.mjs";
-import { readPlan } from "../plugins/ow-tools/lib/capture.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const FIXTURES = join(ROOT, "tests", "fixtures", "ow-documentation");
@@ -1496,7 +1492,6 @@ function checkCapture(key, run) {
   // A recorded re-capture run reads a plan that was written (found by the round-1 dropped-file sweep).
   for (const r of asList(idx.data.runs)) { const m = String(r.command ?? "").match(/--plan \S*\/(capture-plan-\d+\.json)\b/); if (m && !run.exists(`${dir}/${m[1]}`)) p.push(`shots/index.md records a run of ${m[1]}, which was not written`); }
   for (const { name, plan: pl, text, nn } of plans) {
-    try { readPlan(pl); } catch (e) { p.push(`${name}: ow-tools' plan validator refuses it (${e?.reason ?? e?.code ?? "invalid"}: ${reason(e)})`); }
     const env = docs.environment ?? {};
     if (pl.environment !== env.label) p.push(`${name} environment is "${pl.environment}"; docs.yaml labels it "${env.label}": the environment is never relabelled`);
     const prod = typeof uat.environment?.production === "string" && /^client decision: /.test(uat.environment.production);
@@ -1592,28 +1587,6 @@ function checkCapture(key, run) {
 
 // ── the documents (C8, C12, C13) ─────────────────────────────────────────────
 
-/** Stub images for the ow-tools preflight: it needs each image file to exist. A pure function of the path and text, so cached. */
-const preflightCache = new Map();
-function preflightOf(run, key, rel, text) {
-  const k = `${rel}\u0000${text}`;
-  if (!preflightCache.has(k)) preflightCache.set(k, preflightUncached(rel, text));
-  return preflightCache.get(k);
-}
-function preflightUncached(rel, text) {
-  const tmp = mkdtempSync(join(tmpdir(), "ow-doc-pf-"));
-  try {
-    const target = join(tmp, rel);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, text);
-    for (const m of text.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
-      const img = resolve(dirname(target), m[1]);
-      if (!img.startsWith(tmp)) continue;
-      mkdirSync(dirname(img), { recursive: true });
-      writeFileSync(img, Buffer.concat([PNG_MAGIC, Buffer.alloc(16)]));
-    }
-    return preflight(text, target);
-  } finally { rmSync(tmp, { recursive: true, force: true }); }
-}
 const clientDocs = (files, key) => files.filter((f) => docFile(f, key) && !/\/export\//.test(f) && /\/(?:guides|sops|handover|training)\/.+\.md$|\/runbook\.md$/.test(f));
 export const docType = (f) => (/\/guides\//.test(f) ? "guides" : /\/sops\//.test(f) ? "sops" : /\/runbook\.md$/.test(f) ? "runbook" : /\/handover\//.test(f) ? "handover" : /\/training\/deck\.md$/.test(f) ? "deck" : /\/facilitator\.md$/.test(f) ? "facilitator" : /\/modules\//.test(f) ? "modules" : /\/cards\//.test(f) ? "cards" : /\/videos\//.test(f) ? "videos" : null);
 const NUMBERED = /^(\d+)\.\s+(.+)$/;
@@ -1656,8 +1629,6 @@ function checkDocuments(key, run) {
     if (split.start < 0) p.push(`${f}: no self-check table between <!-- ow:internal --> and <!-- ow:end-internal -->`);
     else if (String(split.after ?? "").trim()) p.push(`${f}: the internal section is not the last thing in the file`);
     if ((content.match(/ow\s*:\s*(?:end-)?internal/gi) ?? []).length !== (split.start < 0 ? 0 : 2)) p.push(`${f}: an ow:internal marker outside the one internal section at the end (a deck's speaker notes included)`);
-    const pf = preflightOf(run, key, f, text);
-    if (!pf.ok) for (const x of pf.problems) p.push(`${f}: ow-tools preflight: ${x}`);
     const c = split.client;
     if (t === "guides") {
       if (!roles.includes(String(data.role))) p.push(`${f}: a guide for ${data.role}, which is not a quoted role`);
@@ -1715,13 +1686,10 @@ function checkDocuments(key, run) {
       if (sectionOf(c, "Open items") == null) p.push(`${f}: no "## Open items"`);
     }
     if (t === "deck") {
-      const blanked = pf.lines ?? text.split("\n");
-      const dc = deckChecks(blanked);
-      for (const x of dc.problems) p.push(`${f}: ow-tools deck rules: ${x}`);
       // pandoc puts text that follows an image on a slide of its own, and ow-tools then refuses the export
       // ("pandoc made N+1 slides from N slide headings"): on a slide, the image comes last, notes aside.
       let afterImage = null, inNotes = false;
-      for (const l of blanked) {
+      for (const l of c.split("\n")) {
         if (/^\s{0,3}:::\s*notes\s*$/.test(l)) { inNotes = true; continue; }
         if (inNotes) { if (/^\s{0,3}:::\s*$/.test(l)) inNotes = false; continue; }
         if (/^##\s/.test(l)) { afterImage = null; continue; }
@@ -1984,14 +1952,11 @@ function checkExport(key, run) {
     if (!outDir || !new RegExp(`^docs/${esc(key.slug)}/export/(?:update-\\d+/)?${EXPORT_FOLDER[t]}/$`).test(outDir[1])) p.push(`deliveries.yaml: ${e.source} is exported --out ${outDir?.[1] ?? "(none)"}; its type's folder is docs/${key.slug}/export/${EXPORT_FOLDER[t]}/`);
     if (!/^ow-tools export docs\/[^/]+\/[\w./-]+\.md --/.test(String(e.command))) p.push(`deliveries.yaml: "${String(e.command).slice(0, 60)}" is not an ow-tools export call with relative paths`);
   }
-  // Every client document exported passes the preflight (and the deck its deck rules).
+  // The images in every exported document are the ones the index records.
   for (const e of rows) {
     const f = `${dir}/${e.source}`;
     const text = run.read(f);
     if (text == null) continue;
-    const pf = preflightOf(run, key, f, text);
-    if (!pf.ok) for (const x of pf.problems) p.push(`${e.source}: ow-tools preflight: ${x}`);
-    if (docType(f) === "deck") for (const x of deckChecks(pf.lines ?? []).problems) p.push(`${e.source}: ow-tools deck rules: ${x}`);
     if (!noTool) p.push(...imageDigestProblems(run, key, f, text));
   }
   // What the screen tells the user to hand over: client files only (SD-02).

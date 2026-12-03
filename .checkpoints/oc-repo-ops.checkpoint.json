@@ -3,12 +3,12 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain/.claude/worktrees/agent-ac31c154410b8a429",
   "created_at": "2026-07-10T17:52:21Z",
-  "updated_at": "2026-12-03T03:42:10.655Z",
+  "updated_at": "2026-12-03T22:31:56.882Z",
   "skill": "oc-repo-ops",
   "phase": "pr-verify",
   "status": "complete",
-  "step": "v22-grok-spec-pr",
-  "progress_summary": "PR readiness PASS for the v2.2 Grok sprint plan (claude/v22-grok-roadmap @ b2cc3ae6).",
+  "step": "v22-pr-r",
+  "progress_summary": "PR readiness PASS for PR-R, the ow-tools removal (claude/remove-ow-tools-e0db48 @ 8cd395e4).",
   "context_primer": {
     "key_decisions": [
       "Docs Forge packet required before every PR; this PR carries it inline.",
@@ -24,14 +24,15 @@
     "verdict": "PASS",
     "blocking_findings": [],
     "warnings": [
-      "sprint-plan.md is long (about 165 KB); Goal and Plan at a glance are the short version"
+      "skills-work/ text still describes ow-tools, by owner decision",
+      "tests/time/surfaces.test.mjs 500 ms local limit also fails on untouched main; the gate allows more"
     ],
     "docs_packet_verified": true,
     "catalog_verified": true,
     "generated_artifacts_verified": true,
     "internal_links_verified": true,
     "related_untracked_files_staged": true,
-    "verified_for_sha": "b2cc3ae6",
+    "verified_for_sha": "8cd395e4",
     "last_verify": {
       "at": "2026-12-01T02:04:54.033Z",
       "branch": "claude/wizardly-dubinsky-6be5fd",
@@ -41,7 +42,7 @@
     }
   },
   "next_actions": [
-    "Commit the two pre-PR handoffs, push, open the spec PR"
+    "Owner: squash-merge PR-R before PR-2 opens"
   ],
   "handoffs": [
     {
@@ -2687,6 +2688,6 @@
       }
     }
   ],
-  "record_updated_at": "2026-12-03T03:42:10.655Z",
+  "record_updated_at": "2026-12-03T22:31:56.882Z",
   "blockers": []
 }

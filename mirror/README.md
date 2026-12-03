@@ -119,29 +119,6 @@ Then start a new Claude Code session and run `/ow-start`. ow-start's first scree
 asks for the client folder; the skill's version is on its header line. The same
 check runs at every opchain.dev build from an empty folder
 (`scripts/check-work-install.mjs` in the source repository).
-
-### ow-tools (Claude Code add-on for the ow- planning skills)
-
-`plugins/ow-tools/` **runs code on your machine**: local call transcription with
-speaker separation, branded PDF and Word export, date and arithmetic checks, and
-a session-start list of open workstreams. It comes from its own marketplace, so
-an administrator can approve it without approving anything else here:
-
-```
-/plugin marketplace add https://raw.githubusercontent.com/asfbay-bit/opchain-skills/main/plugins/ow-tools/.claude-plugin/marketplace.json
-/plugin install ow-tools@opchain-work-tools
-```
-
-Then run `/ow-tools` to see what your machine still needs. ow-tools installs
-nothing itself. See [plugins/ow-tools/README.md](./plugins/ow-tools/README.md).
-
-The marketplace entry follows this repository's `main` until the first release
-that ships ow-tools; from then on it names that release's tag (`ref: v<semver>`),
-which this repository carries as a tag of its own, so an ow-tools update is a
-new release, never a mirror sync. [`SECURITY-MANIFEST.md`](./plugins/ow-tools/SECURITY-MANIFEST.md)
-lists every file with its SHA-256; its own hash is published apart from this
-repository at `https://opchain.dev/work/ow-tools-security-manifest.sha256`
-(see [SECURITY.md](./SECURITY.md)).
 <!-- ow:end -->
 
 ---

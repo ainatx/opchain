@@ -10,7 +10,7 @@ import { EXIT_PLUGINS, KNOWN_PLUGINS, componentsBanner, doctor, findClaudeCli, l
 // what `plugin update` does to installed_plugins.json, under a tmp
 // CLAUDE_CONFIG_DIR. PATH holds only the stub and git, so the real CLI and the
 // real ~/.claude are never reached.
-const [OPCHAIN, OW_TOOLS] = KNOWN_PLUGINS;
+const [OPCHAIN] = KNOWN_PLUGINS;
 let temp, stubBin, gitBin, pub, release;
 
 const STUB = `import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -145,15 +145,15 @@ describe('updatePlugins', () => {
   });
 
   it('updates a local-scope install with --scope local and says it is not shared with the repo', () => {
-    enable('settings.local.json', OW_TOOLS);
-    installed({ [OW_TOOLS.id]: [entry('local', '1.0.0', repo)] });
-    setPlan({ bump: { [OW_TOOLS.id]: '1.1.0' } });
+    enable('settings.local.json', OPCHAIN);
+    installed({ [OPCHAIN.id]: [entry('local', '1.0.0', repo)] });
+    setPlan({ bump: { [OPCHAIN.id]: '1.1.0' } });
     const result = updatePlugins({ root: repo });
     expect(calls().map(c => c.argv)).toEqual([
-      ['plugin', 'marketplace', 'update', 'opchain-work-tools'],
-      ['plugin', 'update', 'ow-tools@opchain-work-tools', '--scope', 'local'],
+      ['plugin', 'marketplace', 'update', 'opchain'],
+      ['plugin', 'update', 'opchain@opchain', '--scope', 'local'],
     ]);
-    expect(result.lines).toContain('  ow-tools@opchain-work-tools (local, not shared with the repo): 1.0.0 → 1.1.0');
+    expect(result.lines).toContain('  opchain@opchain (local, not shared with the repo): 1.0.0 → 1.1.0');
   });
 
   it('skips a plugin whose marketplace source is not the known one, with zero calls', () => {
@@ -195,14 +195,13 @@ describe('updatePlugins', () => {
 });
 
 describe('--check', () => {
-  it('makes zero CLI calls and compares opchain with the fetched release; ow-tools only reports what is installed', async () => {
-    enable('settings.json', OPCHAIN, OW_TOOLS);
-    installed({ [OPCHAIN.id]: [entry('project', '1.0.0', repo)], [OW_TOOLS.id]: [entry('project', '1.0.0', repo)] });
+  it('makes zero CLI calls and compares opchain with the fetched release', async () => {
+    enable('settings.json', OPCHAIN);
+    installed({ [OPCHAIN.id]: [entry('project', '1.0.0', repo)] });
     const io = capture();
     expect(await main(['--check', '--target=claude', `--root=${repo}`])).toBe(0);
     expect(calls()).toEqual([]);
     expect(io.out()).toContain(`opchain@opchain (project): installed 1.0.0, available ${release.version}`);
-    expect(io.out()).toContain('ow-tools@opchain-work-tools (project): installed 1.0.0; run /oc-update to compare');
     expect(existsSync(join(repo, '.claude/skills'))).toBe(false);
 
     expect(await main(['plugins', '--check', `--root=${repo}`])).toBe(0);
@@ -283,7 +282,6 @@ function tree(dir) {
     .map(e => join(e.parentPath, e.name).slice(dir.length + 1)).sort();
 }
 const ADD_OPCHAIN = [['plugin', 'marketplace', 'add', 'asfbay-bit/opchain-skills', '--scope', 'project'], ['plugin', 'install', 'opchain@opchain', '--scope', 'project']];
-const ADD_OW_TOOLS = [['plugin', 'marketplace', 'add', OW_TOOLS.source.url, '--scope', 'project'], ['plugin', 'install', 'ow-tools@opchain-work-tools', '--scope', 'project']];
 const installLocal = async target => expect((await run([`--target=${target}`, `--root=${repo}`])).code).toBe(0);
 
 describe('--with-plugins', () => {
@@ -299,17 +297,13 @@ describe('--with-plugins', () => {
     expect(existsSync(join(repo, '.opchain-install.json'))).toBe(false);
   }, 60_000);
 
-  it('adds ow-tools only when named, alone or with opchain', async () => {
-    expect((await run(['--with-plugins=ow-tools', `--root=${repo}`])).code).toBe(0);
-    expect(calls().map(c => c.argv)).toEqual(ADD_OW_TOOLS);
-    writeFileSync(log, '');
-    rmSync(join(repo, '.claude/settings.json'));
-    rmSync(join(config, 'plugins'), { recursive: true });
-    rmSync(join(repo, '.claude/skills'), { recursive: true }); // ow-tools alone kept the local skills; start clean
-    rmSync(join(repo, '.opchain-install.json'));
-    expect((await run(['--with-plugins=opchain,ow-tools', `--root=${repo}`])).code).toBe(0);
-    expect(calls().map(c => c.argv)).toEqual([...ADD_OPCHAIN, ...ADD_OW_TOOLS]);
-  }, 60_000);
+  it('refuses ow-tools by name or id and says it is no longer offered, before anything changes', async () => {
+    for (const value of ['ow-tools', 'opchain,ow-tools', 'ow-tools@opchain-work-tools']) {
+      await expect(run([`--with-plugins=${value}`, `--root=${repo}`])).rejects.toThrow('ow-tools is no longer offered. No files changed.');
+    }
+    expect(calls()).toEqual([]);
+    expect(tree(repo)).toEqual([]);
+  });
 
   it('says already enabled and leaves an enabled plugin to the update step', async () => {
     enable('settings.json', OPCHAIN);
@@ -321,7 +315,7 @@ describe('--with-plugins', () => {
   }, 60_000);
 
   it('refuses an unknown plugin name before anything changes', async () => {
-    await expect(run(['--with-plugins=opchain,bogus', `--root=${repo}`])).rejects.toThrow('Unknown plugin "bogus" for --with-plugins. Known: opchain, ow-tools. No files changed.');
+    await expect(run(['--with-plugins=opchain,bogus', `--root=${repo}`])).rejects.toThrow('Unknown plugin "bogus" for --with-plugins. Known: opchain. No files changed.');
     expect(calls()).toEqual([]);
     expect(tree(repo)).toEqual([]);
   });

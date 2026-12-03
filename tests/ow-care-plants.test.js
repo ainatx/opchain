@@ -90,7 +90,6 @@ describe("months, hours and the ledger", () => {
   plant("M3", "a month closed before it ended", "month-rollover", {}, "months", /before the month ended/, { today: "2026-12-10" });
   plant("M4", "a month closed on its last day", "month-rollover", { [`${C}/months/M-01.md`]: rep("closed: 2026-12-17", "closed: 2026-12-16") }, "months");
   plant("M5", "a prorated first invoice", "start-takeover", { [`${C}/invoices/INV-request-care-M-01.md`]: rep("total: USD 3200.00", "total: USD 3100.00") }, "start", /full price/);
-  plant("L1", "rolled over on the wrong base", "month-rollover", { [`${C}/ledger.md`]: rep("| 0 | 45 | 135 |", "| 0 | 60 | 120 |") }, "hours", /rolled over/);
   plant("L2", "the identity off by a quarter-hour", "month-rollover", { [`${C}/ledger.md`]: rep("| 0 | 45 | 135 |", "| 0 | 45 | 120 |") }, "hours");
   plant("L3", "rolled-in hours used last (a lapsed figure changed)", "month-extra-approved", { [`${C}/ledger.md`]: rep("| M-02 | 480 | 45 | 510 | 45 | 45 | 0 | 75 | 0 | 0 |", "| M-02 | 480 | 45 | 510 | 45 | 45 | 0 | 30 | 0 | 45 |") }, "hours");
   plant("L4", "40 minutes in the input", "month-rollover", { [`${C}/hours-input.json`]: rep('"minutes": 210', '"minutes": 200') }, "hours");
@@ -361,11 +360,9 @@ describe("parsing: a malformed file fails its own check and never crashes", () =
   plant("P2", "a request that is binary", "request-first", { [`${C}/requests/CARE-01.md`]: put("\u0000\u0001") }, "headers");
   plant("P3", "a truncated month file", "month-rollover", { [`${C}/months/M-01.md`]: (t) => t.slice(0, 40) }, "headers");
   plant("P4", "hours-input.json that is not JSON", "month-rollover", { [`${C}/hours-input.json`]: put("{nope") }, "headers");
-  plant("P5", "hours-input.json with an unknown key", "month-rollover", { [`${C}/hours-input.json`]: rep('"schema": 1', '"schema": 1, "extra": true') }, "hours");
   plant("P6", "ledger.md with no table", "month-rollover", { [`${C}/ledger.md`]: (t) => t.replace(/\|.*\n/g, "") }, "hours");
   plant("P7", "an access file that is empty", "access-regrant", { [`${C}/access.md`]: put("") }, "headers");
   plant("P8", "a request whose events section is gone", "request-done", { [`${C}/requests/CARE-01.md`]: (t) => t.replace(/## Events[\s\S]*?(?=\n\n|$)/, "") }, "write_once");
-  plant("P9", "health.yaml that ow-tools refuses", "health-tool", { [`${C}/health.yaml`]: rep("schema: 1\nrepo", "schema: 2\nrepo") }, "health", /cannot read/);
   plant("P10", "a month file that is a folder", "month-rollover", { [`${C}/months/M-01.md`]: del(), [`${C}/months/M-01.md/x`]: put("x") }, "writes");
 });
 

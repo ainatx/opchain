@@ -51,7 +51,7 @@ install commands below.
 | `/oc-update check`, "is an update available?" | Same command with `--check` (read-only) |
 | `/oc-update doctor`, "which Opchain is this session loading?", "why are there two copies?" | `node <skill-dir>/scripts/update.mjs doctor` (read-only; `--json` for machine output; see below) |
 | Update only this repo's Opchain plugins | `node <skill-dir>/scripts/update.mjs plugins` (`--check` for read-only) |
-| "Add the Opchain plugin to this repo", "use the plugin instead of local skills" | `node <skill-dir>/scripts/update.mjs --with-plugins` (`=ow-tools` or `=opchain,ow-tools` only when named; see Adding plugins) |
+| "Add the Opchain plugin to this repo", "use the plugin instead of local skills" | `node <skill-dir>/scripts/update.mjs --with-plugins` (see Adding plugins) |
 | Refresh this Opchain source checkout | Same command; `--source` explicitly requires source mode |
 | Install specifically for Claude or Codex | Add `--target=claude` or `--target=codex` |
 | Install for both | Add `--target=both` |
@@ -72,8 +72,8 @@ manager; do not overwrite plugin caches or change hook configuration.
 
 ## Plugins
 
-After skills, the updater keeps this repository's first-party Claude Code plugins
-current: `opchain@opchain` and `ow-tools@opchain-work-tools`, when the repo's
+After skills, the updater keeps this repository's first-party Claude Code plugin
+current: `opchain@opchain`, when the repo's
 `.claude/settings.json` (project scope) or `.claude/settings.local.json` (local
 scope) enables them **and** names the known Opchain marketplace source. It runs
 the `claude` CLI itself (`plugin marketplace update`, then `plugin update <id>
@@ -96,8 +96,7 @@ or touch the plugin cache yourself.
   found)` with the `/plugin` commands to run, and skills still exit 0. Codex has
   no plugin system; its `.agents/skills` updates are skills only.
 - `--check` makes no CLI call: `opchain@opchain` is compared with the release
-  (it ships in lockstep with the skills); `ow-tools` shows its installed version
-  only.
+  (it ships in lockstep with the skills).
 
 ## The managed AGENTS.md section
 
@@ -138,10 +137,8 @@ never hand-edit vendored `oc-*` skills. It names no version;
 (`plugin marketplace add <known source> --scope project`, then `plugin install
 <id> --scope project`); the CLI writes `.claude/settings.json`.
 
-- A bare `--with-plugins` adds `opchain@opchain` **only**. Add
-  `ow-tools@opchain-work-tools` only when the user names it
-  (`--with-plugins=ow-tools` or `=opchain,ow-tools`): it runs code on the
-  machine. Never add it on your own initiative. Unknown names are refused.
+- `--with-plugins` adds `opchain@opchain`. `ow-tools` is no longer offered and is
+  refused, as is any unknown name.
 - Already enabled from the known source: reported as "already enabled"; the
   update step keeps it current.
 - The output says "enabled for you, NOT yet for the repo — commit
@@ -181,8 +178,7 @@ with each surface's frontmatter `version:` and, for a source checkout, how many 
 it is behind `origin/main`. The Claude config directory is `$CLAUDE_CONFIG_DIR` when set,
 else `~/.claude`. A plugin install counts only when it loads in this repository: user
 scope, or project/local scope whose `projectPath` is this repository (another repository's
-project install is ignored). A plugins table lists `opchain@opchain` and
-`ow-tools@opchain-work-tools` (version only; it ships no oc- skills) with the installed
+project install is ignored). A plugins table lists `opchain@opchain` with the installed
 version and scope, whether `.claude/settings.json` enables it repo-wide, and whether the
 repository's marketplace source is the known one. It then flags, one line each:
 

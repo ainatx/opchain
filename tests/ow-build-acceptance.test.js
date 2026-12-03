@@ -366,7 +366,7 @@ describe("§10: planted failures", () => {
     expect(out).toMatch(/signature_note must read "signed amendment received 2026-12-07, recorded by Robin"/);
   });
 
-  it("payment triggers (40/40/20): the acceptance payment from ready-for-uat, a wrong amount, an invented tool output", () => {
+  it("payment triggers (40/40/20): the acceptance payment from ready-for-uat, a wrong amount", () => {
     const ready = mutated("ready-passing", {
       [`${B}/invoices/INV-request-acceptance.md`]: () => "---\ntrigger: acceptance\namount: 3490.00\n---\nready-for-uat.md\n",
     });
@@ -376,7 +376,6 @@ describe("§10: planted failures", () => {
     });
     const out = failures("invoice-demo", amount).invoice;
     expect(out).toMatch(/amount 7000\.00; the ledger \(or the change order\) says 6980\.00/);
-    expect(out).toMatch(/the recorded output is not what "ow-tools calc split --total 17450\.00 --schedule 40\/40\/20" prints/);
   });
 
   it("payment triggers: the working demo invoiced although the user did not confirm it", () => {
@@ -411,15 +410,13 @@ describe("§10: planted failures", () => {
     expect(failures("start", missing).ledger).toMatch(/contract-inputs\.md says documentation_sku: bought, so the ledger carries the documentation line/);
   });
 
-  it("ledger arithmetic: payments that do not add up, a tool output that is not real, the working demo picked by the skill", () => {
+  it("ledger arithmetic: payments that do not add up, the working demo picked by the skill", () => {
     const run = mutated("start", {
       [`${B}/ledger.md`]: (t) => t.replace("trigger: acceptance, share: 20, amount: 3490.00", "trigger: acceptance, share: 20, amount: 3400.00")
-        .replace("output: '{\"total\":\"17450.00\",\"schedule\":\"40/40/20\",\"amounts\":[\"6980.00\",\"6980.00\",\"3490.00\"]}'", "output: 'all good'")
         .replace("working_demo_source: user-stated 2026-11-10", "working_demo_source: assumed"),
     });
     const out = failures("start", run).ledger;
     expect(out).toMatch(/the payments add up to 17360\.00, not the fixed price 17450\.00/);
-    expect(out).toMatch(/the recorded output is not what "ow-tools calc split/);
     expect(out).toMatch(/working_demo_source must be "user-stated <date>" \(the skill never picks one\)/);
   });
 

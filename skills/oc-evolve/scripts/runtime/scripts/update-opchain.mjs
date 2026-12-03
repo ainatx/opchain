@@ -783,7 +783,6 @@ function summarizeSurface(surface) {
 // ---------------------------------------------------------------------------
 export const KNOWN_PLUGINS = Object.freeze([
   Object.freeze({ id: 'opchain@opchain', marketplace: 'opchain', source: Object.freeze({ source: 'github', repo: 'asfbay-bit/opchain-skills' }), skills: true }),
-  Object.freeze({ id: 'ow-tools@opchain-work-tools', marketplace: 'opchain-work-tools', source: Object.freeze({ source: 'url', url: 'https://raw.githubusercontent.com/asfbay-bit/opchain-skills/main/plugins/ow-tools/.claude-plugin/marketplace.json' }), skills: false }),
 ]);
 const SCOPE_RANK = { local: 0, project: 1, user: 2 };
 
@@ -884,7 +883,7 @@ const scopeLabel = scope => scope === 'local' ? 'local, not shared with the repo
 
 // Returns { lines, failed, changed, calls }. `releaseVersion` is the release
 // already fetched for skills (consumer mode); opchain ships in lockstep with it,
-// so --check can compare without the CLI. ow-tools has its own version.
+// so --check can compare without the CLI.
 export function updatePlugins({ root = projectRoot(), check = false, releaseVersion = null, cli = findClaudeCli(), configDir = claudeConfigDir(), run = runClaude } = {}) {
   const lines = [];
   const notes = [];
@@ -972,8 +971,7 @@ export function updatePlugins({ root = projectRoot(), check = false, releaseVers
 // the CLI: `marketplace add <known source> --scope project`, then
 // `install <id> --scope project`. Both are idempotent in Claude Code, and the
 // CLI writes .claude/settings.json; this code never does. A bare flag means
-// opchain only: ow-tools runs code on the machine, so it is added only when
-// named (§7 decision 2).
+// opchain. ow-tools was listed here until v2.1.2 and is shelved (owner, 2026-12-02).
 // ---------------------------------------------------------------------------
 export const PLUGIN_NAMES = Object.freeze(Object.fromEntries(KNOWN_PLUGINS.map(plugin => [plugin.id.split('@')[0], plugin.id])));
 
@@ -981,6 +979,7 @@ export function parseWithPlugins(value) {
   const names = value === true ? ['opchain'] : value.split(',').map(name => name.trim());
   const ids = [];
   for (const name of names) {
+    if (name.split('@')[0] === 'ow-tools') throw new Error('ow-tools is no longer offered. No files changed.');
     const id = PLUGIN_NAMES[name] ?? (Object.values(PLUGIN_NAMES).includes(name) ? name : null);
     if (!id) throw new Error(`Unknown plugin "${name}" for --with-plugins. Known: ${Object.keys(PLUGIN_NAMES).join(', ')}. No files changed.`);
     if (!ids.includes(id)) ids.push(id);
@@ -1160,7 +1159,7 @@ export const EXIT_PLUGINS = 4;
 
 export async function main(args = process.argv.slice(2)) {
   if (args.includes('--help')) {
-    console.log('opchain update [--check] [--source] [--target=claude|codex|both] [--agents-md | --no-agents-md] [--root=/path/to/repo]\nopchain update --with-plugins[=opchain,ow-tools] [--drop-local-skills | --keep-both] [--root=/path/to/repo]\nopchain update --drop-local-skills [--root=/path/to/repo]\nopchain update plugins [--check] [--root=/path/to/repo]\nopchain update doctor [--json] [--root=/path/to/repo]\nSource checkouts sync from their current skills/ tree; consumer installs download releases. Preserves telemetry and checkpoints.\nAfter skills, the Claude Code CLI (when on PATH) updates the opchain/ow-tools plugins enabled for this repo at project or local scope; plugins runs only that step. Exit 4 means a plugin failed and skills are unaffected.\n--with-plugins adds plugins at project scope (bare: opchain only; ow-tools only when named). With receipt-managed .claude/skills copies it needs --drop-local-skills (plugin only: backs up and removes those copies) or --keep-both.\nConsumer updates also refresh the managed opchain section of the repo-root AGENTS.md (only the text between its markers). A repository the commit gate enrolled gets the file created, with the gate rules; elsewhere an existing AGENTS.md gets the section and --agents-md creates one. Skip it with --no-agents-md, or permanently with <!-- opchain:agents-section off --> on a line of its own in AGENTS.md.\ndoctor lists every install surface (global, repo-local, plugin cache, worktrees) and the opchain/ow-tools plugins that load in this repo, with versions and flags duplicates, mismatches, uncommitted installs and parked checkouts.\n' + componentsBanner({ cli: Boolean(findClaudeCli()) }));
+    console.log('opchain update [--check] [--source] [--target=claude|codex|both] [--agents-md | --no-agents-md] [--root=/path/to/repo]\nopchain update --with-plugins[=opchain] [--drop-local-skills | --keep-both] [--root=/path/to/repo]\nopchain update --drop-local-skills [--root=/path/to/repo]\nopchain update plugins [--check] [--root=/path/to/repo]\nopchain update doctor [--json] [--root=/path/to/repo]\nSource checkouts sync from their current skills/ tree; consumer installs download releases. Preserves telemetry and checkpoints.\nAfter skills, the Claude Code CLI (when on PATH) updates the opchain plugin when it is enabled for this repo at project or local scope; plugins runs only that step. Exit 4 means a plugin failed and skills are unaffected.\n--with-plugins adds the opchain plugin at project scope. With receipt-managed .claude/skills copies it needs --drop-local-skills (plugin only: backs up and removes those copies) or --keep-both.\nConsumer updates also refresh the managed opchain section of the repo-root AGENTS.md (only the text between its markers). A repository the commit gate enrolled gets the file created, with the gate rules; elsewhere an existing AGENTS.md gets the section and --agents-md creates one. Skip it with --no-agents-md, or permanently with <!-- opchain:agents-section off --> on a line of its own in AGENTS.md.\ndoctor lists every install surface (global, repo-local, plugin cache, worktrees) and the opchain plugin when it loads in this repo, with versions and flags duplicates, mismatches, uncommitted installs and parked checkouts.\n' + componentsBanner({ cli: Boolean(findClaudeCli()) }));
     return 0;
   }
   const options = {};

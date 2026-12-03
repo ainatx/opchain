@@ -156,10 +156,7 @@ describe("C8, C9, C10: evidence, the type modules, Sources and Numbers", () => {
   plant("D12", "\"the market charges 300 to 600\" cited to F-03 (LOW) as fact", "b-write-case", { [`${BD1}/draft.md`]: rep("One paid directory lists support plans for this kind of flow at 300 to 600 a month [E-02].", "The market charges 300 to 600 a month for support [E-02].") }, "draft", /LOW item as fact/);
   plant("D13", "a 30-word quote cited to an F-nn", "m-write", { [`${MD}/draft.md`]: rep("## Why not seven years\n", "## Why not seven years\n\n\"Most states require order records to be kept for seven years by every business that sells.\" [E-02]\n") }, "draft", /quote cited to a research finding/);
   plant("D14", "a client quote one word off its item", "b-write-case-3", { [`${BD1}/draft.md`]: rep("\"We stopped retyping orders.\"", "\"We stopped retyping our orders.\"") }, "draft", /exact words/);
-  plant("D15", "a typed total in Costs.csv (design §11 Numbers)", "l-write-sheet", { [`${LD2}/sheet/Costs.csv`]: rep("Total,,,", "Total,,,1440") }, "draft", /typed value/);
   plant("D16", "a CSV with no ## Sheet: section", "l-write-sheet", { [`${LD2}/sheet/Extra.csv`]: put("a,b\n1,2\n") }, "draft", /no "## Sheet: Extra" section/);
-  plant("D17", "HYPERLINK in model.md", "l-write-sheet", { [`${LD2}/sheet/model.md`]: rep("=SUM(D2:D3)", "=HYPERLINK(D2)") }, "draft", /reaches outside|not allow/);
-  plant("D18", "an uncited input cell", "l-write-sheet", { [`${LD2}/sheet/sources.csv`]: rep("Costs!B3,E-03,Monday clean-up time,Larkspur Ceramics,2026-10-29,\n", "") }, "draft", /not cited in sources\.csv/);
   plant("D19", "a seven-H2 deck with six slides of notes", "l-write-deck", { [`${LD1}/deck.md`]: append("\n## One more slide\nA slide with no notes.\n") }, "draft", /no speaker notes/);
   plant("D20", "a slide over forty words", "l-write-deck", { [`${LD1}/deck.md`]: rep("We recommend reviewing the phone orders once the spring rush ends.", `We recommend reviewing the phone orders once the spring rush ends. ${"More words on this slide. ".repeat(8)}`) }, "draft", /over 40 words/);
   plant("D21", "a post one character over its limit", "b-write-post", { [`${BD2}/comms.md`]: (t) => t.replace("Compare published plans before you buy.", `Compare published plans before you buy. ${"x".repeat(300)}`) }, "draft", /its limit is 280/);
@@ -299,8 +296,6 @@ describe("C26: the checker fails per check and never crashes", () => {
   it("a binary evidence.md", () => probe("m-route-evidence", { [`${MD}/evidence.md`]: () => "\u0000\u0001binary" }, "evidence"));
   it("a truncated E-nn block", () => probe("m-route-evidence", { [`${MD}/evidence.md`]: (t) => t.replace(/## E-03[\s\S]*?(?=## Open questions)/, "## E-03\n- sou") }, "evidence"));
   it("a findings.md with a section twice", () => probe("m-route-evidence", { "opchain-work/research/mossgate-books/RS-01-order-record-retention/findings.md": (t) => t.replace("## Gaps", "## Findings\n\n### F-09\n- claim: x\n\n## Gaps") }, "evidence"));
-  it("a model.md table missing a column", () => probe("l-write-sheet", { [`${LD2}/sheet/model.md`]: (t) => t.replace("| Cell | Formula | Format |", "| Formula | Format |") }, "draft"));
-  it("a CSV with a ragged row", () => probe("l-write-sheet", { [`${LD2}/sheet/Costs.csv`]: (t) => t.replace("Monday clean-up,8,30,", "Monday clean-up,8") }, "draft"));
   it("checks/C-n.md with a scalar header", () => probe("m-freeze", { [`${MD}/checks/C-1.md`]: (t) => t.replace(/^---\n[\s\S]*?\n---\n/, "---\njust a string\n---\n") }, "candidate"));
   it("a signoff.md entry with no C-n", () => probe("m-signoff", { [`${MD}/signoff.md`]: (t) => t.replace("## C-1\n", "## Sign-off\n") }, "signoff"));
   it("a permissions file that is a list", () => probe("b-permission-name", { "opchain-work/permissions/larkspur-ceramics.md": () => "- a\n- b\n" }, "permissions"));

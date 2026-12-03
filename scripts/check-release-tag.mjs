@@ -36,7 +36,7 @@
 //
 // ── the ow- catalog (skills-work/) is not a signal, on purpose ──────────────
 // The ow- planning skills carry per-skill versions (catalogs.json
-// `versionPolicy: "per-skill"`) and ow-tools its own plugin version. None is
+// `versionPolicy: "per-skill"`). None is
 // tagged on its own: one tag per release, v<lockstep>, covers both catalogs,
 // and skills/CHANGELOG.md's entry lists the ow- versions shipped under it. An
 // ow- fix between releases ships as a patch of the lockstep version. So this

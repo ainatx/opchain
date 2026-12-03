@@ -47,7 +47,7 @@ for z in "${PUBLIC}"/skills/*.zip; do
     mv "${z}" "${TMP}/skills/"
   fi
 done
-# Same for the ow- per-skill bundles and the ow-tools manifest hash under
+# Same for the ow- per-skill bundles under
 # work/ (REL-01): the /work pages will share that directory.
 mkdir -p "${TMP}/work"
 for z in "${PUBLIC}"/work/*.zip "${PUBLIC}"/work/*.sha256; do

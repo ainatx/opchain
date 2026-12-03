@@ -48,15 +48,6 @@ export function measure() {
     const got = safe(() => A.careEnd(start, notice, days), () => ({}));
     return { ok: got.expiry === expiry && got.end === end, what: `${start} notice ${notice}+${days}: got ${got.expiry}/${got.end}, expected ${expiry}/${end}` };
   }));
-  out.ledgers = tally(H.LEDGERS.map(([name, rule, months, expect]) => {
-    if (!Array.isArray(expect)) {
-      const threw = safe(() => { A.ledgerRows(rule, months); return false; }, (e) => new RegExp(expect.error).test(String(e.message)));
-      return { ok: threw, what: `${name}: expected ${expect.error}` };
-    }
-    const got = safe(() => A.ledgerRows(rule, months), () => []);
-    const ok = got.length === expect.length && expect.every((e, i) => ["rolled_in", "used", "extra", "rolled_over", "lapsed"].every((k) => got[i]?.[k] === e[k]));
-    return { ok, what: `${name}: got ${JSON.stringify(got)}` };
-  }));
   out.invoices = tally(H.INVOICES.map(([args, want]) => ({ ok: near(A.invoiceAmount(args), want), what: `${JSON.stringify(args)}: got ${A.invoiceAmount(args)}, expected ${want}` })));
   out.accessLines = tally(H.ACCESS_LINES.map(([line, ok]) => ({ ok: (A.accessRecordProblems(line).length === 0) === ok, what: `${line} (expected ${ok ? "valid" : "invalid"})` })));
   out.healthLines = tally(H.HEALTH_LINES.map(([line, tool, ok]) => ({ ok: (A.healthLineProblems(line, { tool }).length === 0) === ok, what: `${line} [tool ${tool}] (expected ${ok ? "valid" : "invalid"})` })));
