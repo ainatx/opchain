@@ -1,25 +1,24 @@
 {
-  "id": "oc-repo-ops-pr-readiness-v1-fbade4e709fc",
+  "id": "oc-repo-ops-pr-readiness-v1-b58145e5de1e",
   "contract_version": "1.0",
   "type": "verification.verdict",
-  "created_at": "2026-12-03T22:31:57.640Z",
-  "verified_at": "2026-12-03T22:31:57.640Z",
+  "created_at": "2026-12-03T23:02:43.406Z",
+  "verified_at": "2026-12-03T23:02:43.406Z",
   "producer": {
     "skill": "oc-repo-ops",
-    "run_id": "pr-readiness-v1-2026-12-03T22:31:57.640Z"
+    "run_id": "pr-readiness-v1-2026-12-03T23:02:43.406Z"
   },
   "candidate": {
     "kind": "git_tree_projection",
-    "id": "sha256:fbade4e709fc421bd92b25c8e4df7731958d3b7a54d618bdd2c1a6e9186f2f6f"
+    "id": "sha256:b58145e5de1e0a39c07825b199ba327afb9504272d6bbb312760b090b757a1d9"
   },
   "payload": {
     "verdict": "PASS",
     "policy": "pr-readiness-v1",
-    "scope": "PR-R ow-tools removal: no code imports ow-tools; bundles, plugin mirror, route spec and catalogs in sync; skill contracts and internal-ref lint pass; no tracked lock file; no broken links outside old records; commit passed the enrolled gate; PR body carries ## Documentation.",
+    "scope": "PR-R ow-tools removal plus the ow-draft digest fix (c4ecf5c2): generated files in sync, no tracked lock file, commit passed the enrolled gate, PR body carries ## Documentation.",
     "evidence": [
-      "scripts/update-opchain.mjs",
-      ".github/workflows/mirror-public.yml",
-      "tests/network-fence.mjs"
+      "scripts/ow-draft-acceptance.mjs",
+      "tests/ow-draft-acceptance.test.js"
     ]
   }
 }
