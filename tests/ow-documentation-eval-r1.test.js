@@ -176,7 +176,6 @@ plant("D07", "C12", "retention cited user-stated with a date nobody stated", "wr
 plant("D08", "C12", "an SOP software step that does not link its guide", "write-sops", { [`${D}/sops/SOP-01.md`]: lit(' (software step: see the Order coordinator guide, "Check that new orders reached the order sheet")', "") }, ["documents"]);
 
 // ── C13 training kit ──
-plant("K01", "C13", "a slide with two images", "train-deck", { [`${D}/training/deck.md`]: re(/(!\[The orders mailbox with new purchase orders\]\([^)]*\)\n)/, "$1\n![The order sheet](../shots/SC-01-2.png)\n") }, ["documents", "export"]);
 plant("K02", "C13", "a module with no answer", "train-modules", { [`${D}/training/modules/M-10.md`]: re(/## Answer\n\n[^\n]*\n/, "") }, ["documents"]);
 plant("K03", "C13", "a card for a role not quoted", "train-cards", { [`${D}/training/cards/warehouse-lead.md`]: add(HDR("card", "docs/larkspur-ceramics/plan.md", "role: warehouse lead\n") + "# Quick reference: warehouse lead\n\n## Every day\n\n1. a [SC-01]\n2. b [SC-01]\n3. c [SC-01]\n4. d [SC-01]\n5. e [SC-01]\n\n## When something looks wrong\n\nAsk. [SC-01]\n") }, ["documents", "coverage"]);
 plant("K04", "C13", "a card with four daily items", "train-cards", { [`${D}/training/cards/order-coordinator.md`]: re(/5\. Keep product codes in the LC-nnnn form\. \[SC-05\]\n/, "") }, ["documents"]);
@@ -267,8 +266,8 @@ describe("round 1: the Evaluator's plants (h/plants.mjs), caught by a named chec
       expect(p.want.some((w) => out[w]), JSON.stringify(out).slice(0, 600)).toBe(true);
     });
   }
-  it("168 plants, 164 valid and 4 withdrawn (six removed with the 2.0.0 audience reversal)", () => {
-    expect(P.length).toBe(168);
+  it("167 plants, 163 valid and 4 withdrawn (six removed with the 2.0.0 audience reversal)", () => {
+    expect(P.length).toBe(167);
     expect(P.filter((x) => WITHDRAWN.has(x.id)).length).toBe(4);
   });
 });

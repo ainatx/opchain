@@ -11,7 +11,7 @@ on:
       - '.claude-plugin/**'
       - 'LICENSE'
       - '.github/workflows/mirror-public.yml'
-    # A release tag (REL-01, ow-tools posture SA-001): the same snapshot is
+    # A release tag (REL-01, SA-001): the same snapshot is
     # pushed as a tag of the same name on the mirror, so a marketplace entry
     # can pin `ref: v<semver>` and survive the next force-push of main.
     tags: ['v*']
@@ -36,17 +36,17 @@ jobs:
 
       - name: Validate mirror inputs
         env:
-          # The ow- catalog and ow-tools ship with the 2.2 release, not 2.1:
-          # the mirror carries them only once the repository variable
+          # The ow- catalog is withheld (its release is postponed):
+          # the mirror carries it only once the repository variable
           # OPCHAIN_SHIP_WORK is "1" (Settings -> Secrets and variables ->
-          # Actions -> Variables). Unset, they are validated by nothing and
+          # Actions -> Variables). Unset, it is validated by nothing and
           # staged by nothing.
           SHIP_WORK: ${{ vars.OPCHAIN_SHIP_WORK }}
         run: |
           set -euo pipefail
           WORK_INPUTS=""
           if [[ "${SHIP_WORK:-}" == "1" ]]; then
-            WORK_INPUTS="skills-work/ow-protocol.md skills-work/README.md plugins/ow-tools/.claude-plugin/plugin.json plugins/ow-tools/.claude-plugin/marketplace.json plugins/ow-tools/hooks/hooks.json plugins/ow-tools/bin/ow-tools plugins/ow-tools/python/uv.lock"
+            WORK_INPUTS="skills-work/ow-protocol.md skills-work/README.md"
           fi
           missing=()
           for f in skills LICENSE NOTICE mirror/README.md mirror/CONTRIBUTING.md mirror/SECURITY.md mirror/.github/ISSUE_TEMPLATE \
@@ -91,21 +91,14 @@ jobs:
           # point of the plugin — never reach a user. plugins/opchain/skills is
           # a real directory since seam S5 (materialised by
           # scripts/sync-plugin-skills.mjs, drift-gated in pretest); `-L` stays
-          # as belt-and-braces for any future symlink. plugins/ow-tools ships its
-          # own marketplace manifest (plugins/ow-tools/.claude-plugin/
-          # marketplace.json) so admins can approve it apart from the dev one.
+          # as belt-and-braces for any future symlink.
           cp -RL plugins "$STAGE/plugins"
           if [[ "${SHIP_WORK:-}" != "1" ]]; then
-            # Withheld: no ow-tools plugin and no ow- sections in the public
-            # README and SECURITY.md (marked <!-- ow:begin --> ... <!-- ow:end -->).
-            rm -rf "$STAGE/plugins/ow-tools"
-            for doc in README.md SECURITY.md; do
-              sed -i '/<!-- ow:begin -->/,/<!-- ow:end -->/d' "$STAGE/$doc"
-            done
+            # Withheld: no ow- section in the public README
+            # (marked <!-- ow:begin --> ... <!-- ow:end -->).
+            sed -i '/<!-- ow:begin -->/,/<!-- ow:end -->/d' "$STAGE/README.md"
           else
-            for doc in README.md SECURITY.md; do
-              sed -i '/<!-- ow:\(begin\|end\) -->/d' "$STAGE/$doc"
-            done
+            sed -i '/<!-- ow:\(begin\|end\) -->/d' "$STAGE/README.md"
           fi
           cp -R .claude-plugin "$STAGE/.claude-plugin"
           echo "Staged tree:"

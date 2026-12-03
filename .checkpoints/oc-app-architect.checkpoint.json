@@ -4,7 +4,7 @@
   "project": "opchain.dev",
   "project_dir": "/Users/aidanelsesser/repos/opchain",
   "created_at": "2026-05-07T00:00:00Z",
-  "updated_at": "2026-12-03T03:11:07.965Z",
+  "updated_at": "2026-12-03T20:51:51.267Z",
   "phase": "sprint-plan-approved",
   "step": "v22-grok-s0",
   "status": "in_progress",
@@ -193,7 +193,7 @@
     {
       "id": "v22-grok-pr-r",
       "label": "v2.2 Grok: PR-R ow-tools removal (own session)",
-      "status": "not_started"
+      "status": "complete"
     },
     {
       "id": "v22-grok-s1",
@@ -332,7 +332,8 @@
   "blockers": [],
   "next_actions": [
     "Open PR-1 (plan, scope-doc line, checkpoints only); CI green and merged = S0 done",
-    "After PR-1: PR-R ow-tools removal in its own session, and S1 laptop session L1 (needs the capped xAI key)",
+    "Owner: squash-merge PR-R (ow-tools removal; private copy ainatx/ow-tools) before PR-2 opens; Dependabot #687, #688 and #693 close after it",
+    "S1 laptop session L1 (needs the capped xAI key)",
     "Wave 1 after S1: S2, S3, S4 (ask OQ3, OQ11, D1, D3, D8 at S2 start; D7, OQ17 at S4 start)",
     "Decide A4 in S10, after the AC-3.3 route eval on Grok"
   ],
@@ -771,5 +772,5 @@
       "action": "Quick-feature: v2.0 asset hotfix (favicon, fallback OG card, architecture shade) on claude/v2-asset-hotfix after v2.0.0 shipped without it"
     }
   ],
-  "record_updated_at": "2026-12-03T03:11:07.965Z"
+  "record_updated_at": "2026-12-03T20:51:51.267Z"
 }

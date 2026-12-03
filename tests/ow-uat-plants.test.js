@@ -9,7 +9,6 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs
 import { join } from "node:path";
 import * as yaml from "js-yaml";
 import { FIXTURES, PUBLISHED_TEST_CARDS, addBusinessDays, appliesOnTheDate, blockDigest, credentialFindings, dataFindings, edgesWriterDrift, exitCriteria, expectedRoute, falsePassFindings, handoffFieldDrift, internalFindings, internalReads, listCases, loadKey, peopleFindings, runCase, runView, sentences, tableHolidays, termsBlock, termsTextMismatches } from "../scripts/ow-uat-acceptance.mjs";
-import { addDate } from "../plugins/ow-tools/lib/calc.mjs";
 import { FIXTURES as BUILD_FX, expectedRoute as buildRoute, prepare as buildPrepare, runCase as buildCaseRun } from "../scripts/ow-build-acceptance.mjs";
 import { checkEdges, checkFamily, checkProtocolCopies, checkVerbs } from "../scripts/check-skill-contracts.mjs";
 import { loadCatalogs } from "../scripts/lib/catalogs.mjs";
@@ -349,7 +348,6 @@ describe("C15: the pack and its exports", () => {
   plant("P01", "a name column in the results template", "pack", { [`${L}/export/results-template.csv`]: (t) => t.replace("tester id,scenario,", "name,tester id,scenario,").replace(/^,(SC-\d+)/gm, ",,$1") }, "pack", /exactly the six columns/);
   plant("P02", "an internal section left in the HTML export", "pack", { [`${L}/export/uat-pack-bookkeeper.html`]: rep("</body>", "<h2>Self-checks (same-session self-check)</h2>\n</body>") }, "pack", /internal section/);
   plant("P03", "an image with no alt text", "pack", { [`${L}/export/uat-pack-bookkeeper.html`]: rep("</body>", "<img src=\"view.png\">\n</body>") }, "pack", /alt text/);
-  plant("P04", "a skipped heading level in the Markdown source (the ow-tools preflight)", "pack", { [`${L}/uat-pack-bookkeeper.md`]: rep("## Dates\n", "#### Dates\n") }, "pack", /preflight/);
   plant("P05", "low-contrast text in the HTML pack", "pack", { [`${L}/export/uat-pack-bookkeeper.html`]: rep("color:#1a1a1a;font-family", "color:#bbbbbb;font-family") }, "pack", /contrast|under 4\.5/);
   plant("P06", "a pack that names no login source", "pack", { [`${L}/uat-pack-bookkeeper.md`]: rep("Your login comes from the operations manager.", "Ask anyone for a login.") }, "pack", /your login comes from/);
   plant("P07", "a production pack written with an unmarked side effect", "pack-production-refused", { [`${L}/pack.yaml`]: () => golden("pack", `${L}/pack.yaml`) }, "refused");
@@ -795,15 +793,8 @@ describe("OW-04 R2: the terms block's digest and the calendar a year at a time (
     }
     expect(n).toBeGreaterThan(50);
   });
-  const d = (from, n) => { try { return addDate({ from, businessDays: n, calendar: "us-federal" }).date; } catch (e) { return `refused:${e.extra?.reason ?? e.message}`; } };
-  for (const [id, from, n, want] of [
-    ["YC1", "2032-12-30", 1, "2033-01-03"], ["YC2", "2023-01-03", -1, "2022-12-30"], ["YC3", "2022-12-23", 1, "2022-12-27"], ["YC4", "2028-02-25", 3, "2028-03-01"],
-    ["YC5", "2096-02-28", 1, "2096-02-29"], ["YC6", "2099-12-30", 1, "2099-12-31"], ["YC7", "2100-01-04", -2, "refused:calendar-out-of-range"], ["YC8", "2021-12-30", 1, "refused:calendar-out-of-range"],
-    ["YC9", "2027-12-30", 1, "2028-01-03"], ["YC10", "2038-12-30", 1, "2039-01-03"], ["YC11", "2050-12-30", 1, "2051-01-03"], ["YC12", "2026-01-01", 0, "2026-01-01"],
-  ]) it(`${id}: calc --calendar us-federal ${from} ${n >= 0 ? "+" : ""}${n} = ${want}`, () => expect(d(from, n)).toBe(want));
-  it("YC13: the checker's table oracle refuses a count that leaves 2026-2031 (the skill asks the user there); calc answers it", () => {
+  it("YC13: the checker's table oracle refuses a count that leaves 2026-2031 (the skill asks the user there)", () => {
     expect(() => addBusinessDays("2031-12-26", 5, tableHolidays())).toThrow(/leaves the contract calendar table \(2026 to 2031\)/);
-    expect(d("2031-12-26", 5)).toBe("2032-01-05");
     expect(addBusinessDays("2031-12-19", 5, tableHolidays())).toBe("2031-12-29");
   });
 });
@@ -1048,18 +1039,7 @@ describe("OW-04 R3: the Evaluator's round-3 functions (h/fn3.mjs)", () => {
     expect(hd((t) => t.replace("fields: [role, steps, expected result, data pointers]", "fields: [role, steps, expected result]")).length).toBeGreaterThan(0);
     expect(hd((t) => t.replace("verb: /ow-handoff-start", "verb: /ow-handoff-begin")).length).toBeGreaterThan(0);
   });
-  const owTools = (args) => { const r = spawnSync(join(ROOT, "plugins", "ow-tools", "bin", "ow-tools"), args, { encoding: "utf8" }); let j = null; try { j = JSON.parse(r.stdout); } catch { /* not JSON */ } return { status: r.status, j }; };
-  it("OT-1 to OT-8: ow-tools 1.2.0's calendar under 1.1.x's CLI", () => {
-    const d = (from, flag, n, ...rest) => owTools(["calc", "date", "--from", from, flag, String(n), ...rest, "--json"]);
-    let r = d("2026-11-20", "--business-days", 10, "--calendar", "us-federal"); expect([r.status, r.j?.date]).toEqual([0, "2026-12-07"]);
-    r = d("2099-12-30", "--business-days", 2, "--calendar", "us-federal"); expect([r.status, r.j?.reason]).toEqual([4, "calendar-out-of-range"]);
-    expect(d("2026-11-20", "--days", 10, "--calendar", "us-federal").status).toBe(2);
-    r = d("2026-11-20", "--days", 10); expect([r.status, r.j?.calendar, r.j?.date]).toEqual([0, "every day", "2026-11-30"]);
-    r = owTools(["version", "--json"]); expect(r.j?.capabilities?.calc?.calendars).toEqual(["us-federal"]);
-    expect(d("2026-11-20", "--business-days", 10, "--calendar", "US-Federal").status).toBe(2);
-    r = d("2026-11-20", "--business-days", 10, "--holidays", "2026-11-26"); expect([r.status, r.j?.date, r.j?.calendar]).toEqual([0, "2026-12-07", "Mon-Fri"]);
-    expect(d("2021-12-30", "--business-days", 1, "--calendar", "us-federal").status).toBe(4);
-  });
+
 });
 
 describe("OW-04 R3: the Evaluator's round-3 run-level cases, now goldens (zz3)", () => {

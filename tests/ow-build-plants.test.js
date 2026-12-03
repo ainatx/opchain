@@ -312,7 +312,7 @@ describe("round-2 evaluation plants (plant2.mjs): every one is caught by the che
   /** A copy of the checker and its fixtures, so a plant can change the starting state (a run's prior files). */
   async function alt() {
     const d = temp("ow-build-alt-");
-    for (const p of ["scripts", "skills-work", "plugins/ow-tools", "tests/fixtures/ow-build", "tests/fixtures/ow-build-plan"]) cpSync(join(ROOT, p), join(d, p), { recursive: true });
+    for (const p of ["scripts", "skills-work", "tests/fixtures/ow-build", "tests/fixtures/ow-build-plan"]) cpSync(join(ROOT, p), join(d, p), { recursive: true });
     for (const f of ["catalogs.json", "package.json"]) cpSync(join(ROOT, f), join(d, f));
     symlinkSync(join(ROOT, "node_modules"), join(d, "node_modules"));
     return import(join(d, "scripts", "ow-build-acceptance.mjs"));
@@ -509,7 +509,7 @@ describe("round-3 evaluation set (fresh3.mjs) and false-positive controls (owner
   writeFileSync(join(keyDir, "answer-key.yaml"), "case: route-uat-03\nsection: probe\nclient: Larkspur Ceramics\nslug: larkspur-ceramics\nuser: Robin\nrepo: larkspur-repo\nchecks: [route]\nroute: { from: uat/larkspur-ceramics/defects/UAT-03.md }\n");
   async function alt() {
     const d = temp("ow-build-alt3-");
-    for (const p of ["scripts", "skills-work", "plugins/ow-tools", "tests/fixtures/ow-build", "tests/fixtures/ow-build-plan"]) cpSync(join(ROOT, p), join(d, p), { recursive: true });
+    for (const p of ["scripts", "skills-work", "tests/fixtures/ow-build", "tests/fixtures/ow-build-plan"]) cpSync(join(ROOT, p), join(d, p), { recursive: true });
     for (const f of ["catalogs.json", "package.json"]) cpSync(join(ROOT, f), join(d, f));
     symlinkSync(join(ROOT, "node_modules"), join(d, "node_modules"));
     return import(join(d, "scripts", "ow-build-acceptance.mjs"));

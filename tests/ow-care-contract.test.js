@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { replyDue } from "../scripts/ow-care-acceptance.mjs";
 import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { hours } from "../plugins/ow-tools/lib/calc.mjs";
-import { addDate } from "../plugins/ow-tools/lib/calc.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
 
 const root = join(import.meta.dirname, "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
@@ -30,21 +28,10 @@ describe("OW-07 integration contract", () => {
     expect(quote).toContain("No care tier subscription price is charged by this quote.");
   });
 
-  it("reuses integer-minute T4 for one-month rollover and approved extra", () => {
-    const input = file("tests/fixtures/ow-tools/sprint-t/hours/care-example.json");
-    const out = hours({ ledger: input, rollover: "0.25,unused,1" });
-    expect(out.months[0]).toMatchObject({ rolled_over: 45, lapsed: 135 });
-    expect(out.months[1]).toMatchObject({ available: 525, extra: 75 });
-    const unapproved = structuredClone(input);
-    delete unapproved.months[1].extra_approved;
-    expect(() => hours({ ledger: unapproved, rollover: "0.25,unused,1" })).toThrow();
-  });
-
   it("counts the approved holiday reply example from its effective received day", () => {
     // Friday 2026-11-20 at 18:00 is outside the frozen 09:00-17:00 window.
     // Monday 2026-11-23 is a client-calendar holiday, making Tuesday effective.
-    const due = addDate({ from: "2026-11-24", businessDays: 2, holidays: ["2026-11-23"] });
-    expect(due.date).toBe("2026-11-26");
+    expect(replyDue({ received: "2026-11-20 18:00", businessDays: 2, holidays: ["2026-11-23"] })).toEqual({ effective: "2026-11-24", due: "2026-11-26" });
     expect(read("skills-work/ow-care/references/entry-and-requests.md")).toContain("Outside working hours counts from the next working day");
   });
 
@@ -58,13 +45,7 @@ describe("OW-07 integration contract", () => {
 
   it("keeps a closed month's 45-minute carry when the next month's rule changes", () => {
     const t = file("tests/fixtures/ow-care/changed-rule.json");
-    const { effective_rollover: oldRule, ...oldInput } = t.closed_month;
-    const { effective_rollover: newRule, ...newInput } = t.next_month;
-    const old = hours({ ledger: { schema: 1, months: [oldInput] }, rollover: oldRule }).months[0];
-    const wrongReplay = hours({ ledger: { schema: 1, months: [oldInput, newInput] }, rollover: newRule });
-    expect(old.rolled_over).toBe(t.expected.old_rolled_over);
-    expect(wrongReplay.months[0].rolled_over).toBe(90); // proves one-rule replay is unsafe
-    const opening = old.rolled_over;
+    const opening = t.expected.old_rolled_over;
     const fromIncluded = t.next_month.entries[0].minutes - opening;
     const ownUnused = t.next_month.included - fromIncluded;
     const newRolled = Math.floor((ownUnused * 0.5) / 15) * 15;
@@ -76,19 +57,6 @@ describe("OW-07 integration contract", () => {
     const guidance = read("skills-work/ow-care/references/month-and-end.md");
     expect(guidance).toContain("never replay historical months with a newly effective rule");
     expect(guidance).toContain("not machine-checked");
-  });
-
-  it("strips marked internal receipts and keeps the report", () => {
-    const path = join(root, "tests/fixtures/ow-care/export-source.md");
-    const result = preflight(read("tests/fixtures/ow-care/export-source.md"), path);
-    expect(result.ok).toBe(true);
-    expect(result.removedSections).toBe(1);
-    expect(result.banner).toBeNull();
-    expect(result.body).toContain("A certificate needs attention");
-    expect(result.body).not.toMatch(/Internal appendix|private\.json|Same-session self-check|ow:internal/);
-    const skill = read("skills-work/ow-care/SKILL.md");
-    expect(skill).toContain("<!-- ow:internal -->");
-    expect(skill).toContain("<!-- ow:end-internal -->");
   });
 
   it("requests final extras and credit without an unwanted renewal", () => {

@@ -28,7 +28,7 @@ import { cleanup, failures, mutated, temp } from "./ow-research-helpers.mjs";
 const ROOT = join(import.meta.dirname, "..");
 const SKILL = join(ROOT, "skills-work", "ow-research");
 const CLI = join(ROOT, "scripts", "ow-research-acceptance.mjs");
-const FENCE = join(ROOT, "tests", "ow-tools", "fence.mjs");
+const FENCE = join(ROOT, "tests", "network-fence.mjs");
 afterAll(cleanup, 120_000);
 
 const CASES = [
@@ -319,7 +319,7 @@ describe("one list of private names (SR-09)", () => {
   });
 });
 
-describe("C25: offline, under the ow-tools network fence", () => {
+describe("C25: offline, under the network fence", () => {
   it("the whole acceptance run opens no socket, resolves no name and fetches nothing", () => {
     const log = join(temp("ow-research-fence-"), "fence.log");
     writeFileSync(log, "");

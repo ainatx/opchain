@@ -49,8 +49,6 @@ import {
 } from "./ow-documentation-acceptance.mjs";
 import { makePeopleFindings, personalDataFindings, recordWords } from "./lib/people-rules.mjs";
 import { sessionEntries, peopleBeside, plantedLine, clientSentenceFindings } from "./ow-handoff-acceptance.mjs";
-import { addDate, hours as toolHours } from "../plugins/ow-tools/lib/calc.mjs";
-import { readHealthConfig } from "../plugins/ow-tools/lib/health.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const FIXTURES = join(ROOT, "tests", "fixtures", "ow-care");
@@ -115,13 +113,15 @@ const nextWork = (d, hol) => { let x = addDays(d, 1); while (!isWork(x, hol)) x 
 /**
  * The day a request counts as received and the day its first reply is due. A request outside the working hours, or on
  * a day that is not a working day, counts as received on the next working day; the due day is `businessDays` working
- * days after that (ow-tools calc date does the counting).
+ * days after that.
  */
 export function replyDue({ received, businessDays, holidays = [], hours = "09:00-17:00" }) {
   const [date, time = "00:00"] = String(received).trim().split(/[ T]/);
   const [, close] = String(hours).split("-");
   const effective = !isWork(date, holidays) || time >= close ? nextWork(date, holidays) : date;
-  return { effective, due: addDate({ from: effective, businessDays, holidays }).date };
+  let due = effective;
+  for (let i = 0; i < businessDays; i++) due = nextWork(due, holidays);
+  return { effective, due };
 }
 const monthStart = (start, k) => {
   const [y, m, d] = iso(start).split("-").map(Number);
@@ -142,16 +142,6 @@ export function careEnd(start, noticeDate, noticeDays) {
 }
 
 // ── the hours ledger (design §6) ─────────────────────────────────────────────
-/** The calculator's rows (ow-tools calc hours) for a rule and months: [{ id, rolled_in, used, extra, rolled_over, lapsed }]. */
-export function ledgerRows(rule, months) {
-  const ledger = { schema: 1, months: months.map((m) => ({ id: m.id, included: m.included, ...(m.extra_approved ? { extra_approved: m.extra_approved } : {}), ...(m.credit ? { credit: m.credit } : {}), entries: asList(m.entries).map(([kind, minutes], i) => ({ id: `${String(kind).toUpperCase()}-${m.id}-${i + 1}`, kind, minutes })) })) };
-  try {
-    return toolHours({ ledger, rollover: rule }).months.map((r) => ({ id: r.id, rolled_in: r.rolled_in, used: r.used.total, extra: r.extra, rolled_over: r.rolled_over, lapsed: r.lapsed }));
-  } catch (e) {
-    if (e?.reason === "over-available" || /over-available|past the available/.test(String(e?.message))) throw new Error("over-available");
-    throw e;
-  }
-}
 const quarterDown = (num, den, minutes) => Math.floor((num * minutes) / (den * 15)) * 15;
 const ruleOf = (r) => { const [share, of, months] = String(r).replace(/\s+/g, "").split(","); const [w, f = ""] = share.split("."); const den = 10 ** f.length; return { num: Number(w) * den + Number(f || 0), den, of, months: Number(months) }; };
 /**
@@ -765,23 +755,25 @@ function checkHours(key, run) {
   if (!/not an accounting record/i.test(text)) p.push('ledger.md lacks the visible notice "not an accounting record"');
   let expected = [];
   try {
-    if (!mixed) expected = toolHours({ ledger: input, rollover: rules[0] }).months.map((r) => ({ id: r.id, rolled_in: r.rolled_in, used: r.used.total, extra: r.extra, rolled_over: r.rolled_over, lapsed: r.lapsed, kinds: r.used }));
-    else {
+    // One rule throughout is the calculator's job (ow-tools, not in this repository): only the mixed-rule close is redone here.
+    if (mixed) {
       let opening = 0;
       expected = input.months.map((m, i) => {
         const tot = asList(m.entries).map((e) => e.minutes);
-        const kinds = { care: 0, health: 0, report: 0, meeting: 0 };
-        for (const e of asList(m.entries)) kinds[e.kind] += e.minutes;
         const r = manualRow({ opening, included: m.included, entries: tot, extra_approved: m.extra_approved ?? 0, rule: rules[i] });
         opening = r.rolled_over;
-        return { id: m.id, ...r, kinds };
+        return { id: m.id, ...r };
       });
     }
   } catch (e) { return [...p, `ledger: the hours cannot be closed (${reason(e)}); -month refuses on a calculator error`]; }
-  expected.forEach((e, i) => {
+  input.months.forEach((mo, i) => {
     const r = rows[i]; if (!r) return;
+    const kinds = { care: 0, health: 0, report: 0, meeting: 0 };
+    for (const x of asList(mo.entries)) kinds[x.kind] += x.minutes;
+    const e = { id: mo.id, ...expected[i], kinds };
     const got = { rolled_in: intOf(r.rolled_in), used: ["care", "health", "report", "meeting"].reduce((s, k) => s + (intOf(r[k]) ?? 0), 0), extra: intOf(r.extra), rolled_over: intOf(r.rolled_over), lapsed: intOf(r.lapsed) };
-    for (const k of Object.keys(got)) if (got[k] !== e[k]) p.push(`ledger.md ${e.id}: ${k.replace("_", " ")} is ${got[k]}, the ${mixed ? "marked manual calculation" : "calculator"} gives ${e[k]}`);
+    if (mixed) for (const k of Object.keys(got)) if (got[k] !== e[k]) p.push(`ledger.md ${e.id}: ${k.replace("_", " ")} is ${got[k]}, the marked manual calculation gives ${e[k]}`);
+    if (!mixed && got.used !== Object.values(kinds).reduce((a, b) => a + b, 0)) p.push(`ledger.md ${e.id}: used is ${got.used}, not the sum of its entries`);
     if (intOf(r.included) !== input.months[i].included) p.push(`ledger.md ${e.id}: included is ${r.included}`);
     for (const k of ["care", "health", "report", "meeting"]) if ((intOf(r[k]) ?? 0) !== e.kinds[k]) p.push(`ledger.md ${e.id}: ${k} is ${r[k]}, not ${e.kinds[k]}`);
     if (got.rolled_in + intOf(r.included) + got.extra !== got.used + got.rolled_over + got.lapsed) p.push(`ledger.md ${e.id}: the identity rolled in + included + extra = used + rolled over + lapsed does not hold`);
@@ -1006,7 +998,6 @@ function checkHealth(key, run) {
   }
   for (const f of run.written().filter((x) => /\/health\.yaml$/.test(x))) {
     const text = run.read(f) ?? "";
-    try { readHealthConfig(text.replace(/^# .*$/gm, ""), join(ROOT, "tests", "fixtures", "ow-care", "worlds", "client-repo")); } catch (e) { p.push(`${f}: ow-tools cannot read it (${reason(e)})`); }
     for (const l of text.split("\n")) {
       for (const u of l.matchAll(/https?:\/\/[^\s'"\]]+/g)) {
         if (/\/\/[^/]*@/.test(u[0]) || /\?/.test(u[0])) p.push(`${f}: a URL with a user name, password or query is refused before ow-tools sees it ("${u[0].slice(0, 30)}…")`);

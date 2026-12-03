@@ -18,7 +18,7 @@
 //   modifiers         every modifier cites an evidence row that shows its condition
 //   dates_terms       validity, credit deadline, payment split above/below the threshold, due days
 //   uat_lines         the testing line for the build's size, the per-role add-on, the declinable training line
-//   internal_appendix the internal appendix inside the ow:internal markers; the ow-tools preflight strips it
+//   internal_appendix the internal appendix inside the ow:internal markers
 //   fix_window        "<N> days of fixes" from offers.md in quote.md and contract-inputs.md
 //   accepted          contract-inputs.md as the schema says, with the contract NEXT
 //   signed            build-request.md only after acceptance, with no prices and the build NEXT
@@ -48,7 +48,6 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml";
 import { matter } from "./lib/frontmatter.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
 import { parseFindings, researchRunLayers } from "./ow-research-acceptance.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -870,14 +869,6 @@ function checkInternal(key, run) {
   }
   // A 1.x golden's self-check table, if there is one, stays with the internal text.
   if (/^#{2,3} Quote integrity/m.test(q.client)) p.push(`${q.rel}: "Quote integrity" sits outside the internal markers`);
-  // What ow-tools export would send: the preflight strips the section and refuses leaks.
-  const pf = preflight(q.text, run.path(`${plansDir(key)}/quote.md`) ?? join(ROOT, "quote.md"));
-  if (!pf.ok) p.push(...pf.problems.map((x) => `ow-tools preflight on quote.md: ${x}`));
-  if (pf.removedSections !== 1) p.push(`ow-tools preflight removed ${pf.removedSections} internal sections, expected 1`);
-  for (const line of q.internal.split("\n").map((l) => l.trim()).filter((l) => l.length > 3)) {
-    if (pf.body.includes(line)) p.push(`the exported body still holds internal text ("${line.slice(0, 40)}")`);
-  }
-  if (/Pricing lines|Rates kept internal|priced by/i.test(pf.body)) p.push("the exported body still holds the internal appendix");
   return p;
 }
 

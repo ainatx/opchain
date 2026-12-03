@@ -14,9 +14,6 @@ import { NON_CLIENT_FOLDERS } from "../scripts/ow-documentation-acceptance.mjs";
 import { estimateTokens } from "../scripts/gen-skills-catalog.mjs";
 import { checkProtocolCopies } from "../scripts/check-skill-contracts.mjs";
 import { loadCatalogs } from "../scripts/lib/catalogs.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
-import { deckChecks } from "../plugins/ow-tools/lib/pptx.mjs";
-import { buildWorkbook, readSheetFolder } from "../plugins/ow-tools/lib/xlsx.mjs";
 import { cleanup, mutated, temp } from "./ow-draft-helpers.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -152,52 +149,7 @@ describe("C3, C22, C1, C25: the skill's own text and its pins", () => {
   });
 });
 
-describe("C9, C15: the deck and the sheet through ow-tools' own code", () => {
-  it("design §11 Deck: the client form passes the preflight and the deck rules, with six slides (five content slides plus Sources), each with notes", () => {
-    const run = runView("l-freeze-deck");
-    const cf = run.read("opchain-work/drafts/larkspur-ceramics/DR-01-quarterly-review/candidates/C-1/quarterly-review.md");
-    const pf = preflight(cf, join(temp("ow-draft-deck0-"), "quarterly-review.md"));
-    expect(pf.problems).toEqual([]);
-    const { problems, slides } = deckChecks(pf.lines);
-    expect(problems).toEqual([]);
-    expect(slides).toBe(6);
-    expect((cf.match(/^::: notes$/gm) ?? []).length).toBe(6);
-    const dir = temp("ow-draft-deck-");
-    writeFileSync(join(dir, "quarterly-review.md"), cf);
-    expect(preflight(cf, join(dir, "quarterly-review.md")).problems ?? []).toEqual([]);
-  });
-  it("design §11 Deck, real binary: a six-H2 client form exports to a six-slide PPTX (skips honestly without pandoc)", (ctx) => {
-    if (spawnSync("pandoc", ["--version"]).status !== 0) { ctx.skip(); return; }
-    const run = runView("l-freeze-deck");
-    const dir = temp("ow-draft-pptx-");
-    writeFileSync(join(dir, "quarterly-review.md"), run.read("opchain-work/drafts/larkspur-ceramics/DR-01-quarterly-review/candidates/C-1/quarterly-review.md"));
-    const r = spawnSync(join(ROOT, "plugins/ow-tools/bin/ow-tools"), ["export", join(dir, "quarterly-review.md"), "--formats", "pptx", "--out", join(dir, "out")], { encoding: "utf8" });
-    expect(r.status, r.stdout + r.stderr).toBe(0);
-    expect(existsSync(join(dir, "out", "quarterly-review.pptx"))).toBe(true);
-  }, 120000);
-  // Round 1 m10: the document's client form through the real binaries, PDF (Typst) and Word (pandoc); each skips
-  // honestly, as a skipped test, on a machine without its binary.
-  for (const [fmt, bin, magic] of [["pdf", "typst", "%PDF"], ["docx", "pandoc", "PK"]]) {
-    it(`design §11 Delivery, real binary: the memo's client form exports to ${fmt} (skips without ${bin})`, (ctx) => {
-      if (spawnSync(bin, ["--version"]).status !== 0) { ctx.skip(); return; }
-      const run = runView("m-freeze");
-      const dir = temp(`ow-draft-${fmt}-`);
-      writeFileSync(join(dir, "order-record-retention.md"), run.read(`${MD}/candidates/C-1/order-record-retention.md`));
-      const r = spawnSync(join(ROOT, "plugins/ow-tools/bin/ow-tools"), ["export", join(dir, "order-record-retention.md"), "--formats", fmt, "--out", join(dir, "out")], { encoding: "utf8" });
-      expect(r.status, r.stdout + r.stderr).toBe(0);
-      const out = join(dir, "out", `order-record-retention.${fmt}`);
-      expect(existsSync(out)).toBe(true);
-      expect(readFileSync(out).subarray(0, magic.length).toString("latin1")).toBe(magic);
-    }, 120000);
-  }
-  it("design §11 Numbers: the sheet's candidate folder builds an XLSX with its formulas (Node only)", () => {
-    const dir = mutated("l-freeze-sheet");
-    const folder = join(dir, "opchain-work/drafts/larkspur-ceramics/DR-02-cost-comparison/candidates/C-1/cost-comparison");
-    const read = readSheetFolder(folder);
-    expect(read.model.sheets[0].cells.find((x) => x.cell === "D4").formula).toBe("=SUM(D2:D3)");
-    const wb = buildWorkbook(read, { title: "cost comparison" });
-    expect(Buffer.from(wb).subarray(0, 2).toString("latin1")).toBe("PK");
-  });
+describe("C9, C15: the client form", () => {
   it("the client form is the module's transform of the candidate (documents, decks, emails, posts, newsletters)", () => {
     for (const [c, d, slug, type] of [["m-freeze", MD, "order-record-retention", "document"], ["l-freeze-comms", "opchain-work/drafts/larkspur-ceramics/DR-03-email-orders-announcement", "email-orders-announcement", "email"], ["b-freeze-post", "opchain-work/drafts/business/DR-02-care-plans-post", "care-plans-post", "post"]]) {
       const run = runView(c);

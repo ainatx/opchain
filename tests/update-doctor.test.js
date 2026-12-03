@@ -131,16 +131,14 @@ describe('doctor', () => {
 });
 
 const OPCHAIN = KNOWN_PLUGINS[0];
-const OW_TOOLS = KNOWN_PLUGINS[1];
 const settings = (root, file, data) => put(root, `.claude/${file}`, JSON.stringify(data));
 const installed = (dir, plugins, version = 2) => put(dir, 'plugins/installed_plugins.json', JSON.stringify({ version, plugins }));
 const marketplaces = (...plugins) => Object.fromEntries(plugins.map(p => [p.marketplace, { source: { ...p.source } }]));
 
 describe('pluginState', () => {
-  it('knows exactly the two first-party plugins and their marketplace sources', () => {
-    expect(KNOWN_PLUGINS.map(p => [p.id, p.marketplace])).toEqual([['opchain@opchain', 'opchain'], ['ow-tools@opchain-work-tools', 'opchain-work-tools']]);
+  it('knows exactly the one first-party plugin and its marketplace source', () => {
+    expect(KNOWN_PLUGINS.map(p => [p.id, p.marketplace])).toEqual([['opchain@opchain', 'opchain']]);
     expect(OPCHAIN.source).toEqual({ source: 'github', repo: 'asfbay-bit/opchain-skills' });
-    expect(OW_TOOLS.source).toEqual({ source: 'url', url: 'https://raw.githubusercontent.com/asfbay-bit/opchain-skills/main/plugins/ow-tools/.claude-plugin/marketplace.json' });
   });
 
   it('counts user entries and project/local entries for this repo only, and reads enabledPlugins per settings file', () => {
@@ -152,24 +150,18 @@ describe('pluginState', () => {
     mkdirSync(other, { recursive: true });
     symlinkSync(root, join(base, 'repo-link')); // projectPath recorded through a symlink still matches
     settings(root, 'settings.json', { extraKnownMarketplaces: marketplaces(OPCHAIN), enabledPlugins: { 'opchain@opchain': true } });
-    settings(root, 'settings.local.json', { extraKnownMarketplaces: marketplaces(OW_TOOLS), enabledPlugins: { 'ow-tools@opchain-work-tools': true, 'opchain@opchain': false } });
+    settings(root, 'settings.local.json', { enabledPlugins: { 'opchain@opchain': false } });
     installed(cfg, {
       'opchain@opchain': [
         { scope: 'user', version: '2.0.4', installPath: join(cfg, 'cache/opchain/2.0.4') },
         { scope: 'project', version: '2.1.0', installPath: join(cfg, 'cache/opchain/2.1.0'), projectPath: join(base, 'repo-link') },
         { scope: 'project', version: '9.9.9', installPath: join(cfg, 'cache/opchain/9.9.9'), projectPath: other },
       ],
-      'ow-tools@opchain-work-tools': [
-        { scope: 'local', version: '1.0.0', installPath: join(cfg, 'cache/ow-tools/1.0.0'), projectPath: root },
-        { scope: 'local', version: '0.9.0', installPath: join(cfg, 'cache/ow-tools/0.9.0'), projectPath: other },
-      ],
     });
 
-    const [opchain, owTools] = pluginState(root, { configDir: cfg });
+    const [opchain] = pluginState(root, { configDir: cfg });
     expect(opchain).toMatchObject({ id: 'opchain@opchain', marketplace: 'opchain', sourceOk: true, enabledHere: true, enabledIn: ['project'], scope: 'project', installedVersion: '2.1.0', installPath: join(cfg, 'cache/opchain/2.1.0') });
     expect(opchain.entries.map(e => `${e.scope}@${e.version}`)).toEqual(['project@2.1.0', 'user@2.0.4']);
-    expect(owTools).toMatchObject({ id: 'ow-tools@opchain-work-tools', sourceOk: true, enabledHere: true, enabledIn: ['local'], scope: 'local', installedVersion: '1.0.0' });
-    expect(owTools.entries).toHaveLength(1);
 
     // From the other repo, its own project install wins and this repo's does not count.
     const fromOther = pluginState(other, { configDir: cfg });
@@ -203,7 +195,7 @@ describe('pluginState', () => {
     expect(sourceOk(marketplaces(OPCHAIN))).toBe(true);
     expect(sourceOk({ opchain: { source: { source: 'github', repo: 'someone/opchain-fork' } } })).toBe(false);
     expect(sourceOk({ opchain: { source: { ...OPCHAIN.source, ref: 'evil' } } })).toBe(false);
-    expect(sourceOk({ opchain: { source: { source: 'url', url: OW_TOOLS.source.url } } })).toBe(false);
+    expect(sourceOk({ opchain: { source: { source: 'url', url: 'https://raw.githubusercontent.com/asfbay-bit/opchain-skills/main/marketplace.json' } } })).toBe(false);
     expect(sourceOk(marketplaces(OPCHAIN), { opchain: { source: { source: 'github', repo: 'someone/opchain-fork' } } })).toBe(false);
   });
 
@@ -250,21 +242,20 @@ describe('doctor plugin surfaces', () => {
     expect(codes).not.toContain('plugin-cache-missing');
   });
 
-  it('lists ow-tools by version only and reports whether each plugin is enabled repo-wide', () => {
+  it('reports whether the plugin is enabled repo-wide and leaves out an ow-tools install', () => {
     const base = join(temp, 'ow');
     const cfg = join(base, 'config');
     const root = join(base, 'repo');
     mkdirSync(root, { recursive: true });
-    settings(root, 'settings.json', { extraKnownMarketplaces: marketplaces(OPCHAIN, OW_TOOLS), enabledPlugins: { 'ow-tools@opchain-work-tools': true } });
-    put(join(cfg, 'cache/ow-tools/1.0.0'), 'hooks/hooks.json', '{}');
+    settings(root, 'settings.json', { extraKnownMarketplaces: marketplaces(OPCHAIN), enabledPlugins: { 'ow-tools@opchain-work-tools': true } });
     installed(cfg, { 'ow-tools@opchain-work-tools': [{ scope: 'project', version: '1.0.0', installPath: join(cfg, 'cache/ow-tools/1.0.0'), projectPath: root }] });
 
     const report = doctor({ root, configDir: cfg });
-    expect(report.surfaces.filter(s => s.scope === 'plugin')).toEqual([]); // no oc- skills, no skill surface
-    expect(report.findings).toEqual([]); // and no plugin-cache-missing for a plugin that ships no skills/
+    expect(report.surfaces.filter(s => s.scope === 'plugin')).toEqual([]);
+    expect(report.findings).toEqual([]);
     const text = formatDoctor(report);
     expect(text).toMatch(/opchain@opchain\s+no\s+no\s+marketplace source ok/);
-    expect(text).toMatch(/ow-tools@opchain-work-tools\s+1\.0\.0 \(project\)\s+yes\s+marketplace source ok/);
+    expect(text).not.toContain('ow-tools');
   });
 
   it('flags a counted install whose cache has no skills/ directory, and treats project + user sharing a cache as one surface', () => {
