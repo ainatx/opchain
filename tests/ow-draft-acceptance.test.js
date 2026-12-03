@@ -6,10 +6,10 @@
 // byte-identical; the deck and sheet build through ow-tools' own code. Planted failures: tests/ow-draft-plants.test.js.
 import { afterAll, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FIXTURES, HANDOFF_PIN, STEPS, clientForm, edgesWriterDrift, evidenceOf, handoffFieldDrift, listCases, loadKey, otherWorkstreams, runCase, runView, shippedTextProblems, stepNameProblems } from "../scripts/ow-draft-acceptance.mjs";
+import { FIXTURES, HANDOFF_PIN, STEPS, clientForm, digestOf, edgesWriterDrift, evidenceOf, handoffFieldDrift, listCases, loadKey, otherWorkstreams, runCase, runView, shippedTextProblems, stepNameProblems } from "../scripts/ow-draft-acceptance.mjs";
 import { NON_CLIENT_FOLDERS } from "../scripts/ow-documentation-acceptance.mjs";
 import { estimateTokens } from "../scripts/gen-skills-catalog.mjs";
 import { checkProtocolCopies } from "../scripts/check-skill-contracts.mjs";
@@ -150,6 +150,17 @@ describe("C3, C22, C1, C25: the skill's own text and its pins", () => {
 });
 
 describe("C9, C15: the client form", () => {
+  it("a sheet folder's digest leaves out Finder files and refuses a symlink", () => {
+    const dir = mutated("l-freeze-sheet");
+    const rel = "opchain-work/drafts/larkspur-ceramics/DR-02-cost-comparison/candidates/C-1/cost-comparison/";
+    const digest = () => digestOf(runView("l-freeze-sheet", dir), rel);
+    const clean = digest();
+    expect(clean).toMatch(/^sha256:[0-9a-f]{64}$/);
+    for (const f of [".DS_Store", "._Costs.csv"]) writeFileSync(join(dir, rel, f), "finder");
+    expect(digest()).toBe(clean);
+    symlinkSync(join(dir, rel, "model.md"), join(dir, rel, "link.md"));
+    expect(digest()).toBe(null);
+  });
   it("the client form is the module's transform of the candidate (documents, decks, emails, posts, newsletters)", () => {
     for (const [c, d, slug, type] of [["m-freeze", MD, "order-record-retention", "document"], ["l-freeze-comms", "opchain-work/drafts/larkspur-ceramics/DR-03-email-orders-announcement", "email-orders-announcement", "email"], ["b-freeze-post", "opchain-work/drafts/business/DR-02-care-plans-post", "care-plans-post", "post"]]) {
       const run = runView(c);

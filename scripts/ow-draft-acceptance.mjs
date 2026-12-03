@@ -431,11 +431,12 @@ export const FRONT_MATTER_KEYS = ["title", "date", "description", "tags"];
 
 // ── digests ──────────────────────────────────────────────────────────────────
 
-/** The digest ow-tools would print for a run path: a file's SHA-256, or a folder's tree digest. */
+/** The digest ow-tools would print for a run path: a file's SHA-256, or a folder's tree digest (Finder files left out, null when it holds a symlink). */
 export function digestOf(view, rel) {
   if (rel.endsWith("/")) {
-    const files = view.all().filter((f) => f.startsWith(rel)).sort((a, b) => Buffer.compare(Buffer.from(`./${a.slice(rel.length)}`), Buffer.from(`./${b.slice(rel.length)}`)));
+    const files = view.all().filter((f) => f.startsWith(rel) && !/(?:^|\/)(?:\.DS_Store|\._[^/]*)$/.test(f)).sort((a, b) => Buffer.compare(Buffer.from(`./${a.slice(rel.length)}`), Buffer.from(`./${b.slice(rel.length)}`)));
     if (!files.length) return null;
+    if (view.runDir && [rel, ...files].some((f) => lstatSync(join(view.runDir, f.replace(/\/$/, "")), { throwIfNoEntry: false })?.isSymbolicLink())) return null;
     const manifest = files.map((f) => `${createHash("sha256").update(view.buffer(f) ?? Buffer.from(view.read(f) ?? "")).digest("hex")}  ./${f.slice(rel.length)}\n`).join("");
     return sha256(manifest);
   }
