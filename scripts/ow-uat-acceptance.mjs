@@ -22,7 +22,7 @@
 //   plan_mode      --add-co, --addendum, --keep-frozen, --refreeze, each exact
 //   plan_resume    a cut-off -plan finishes its steps and never re-freezes agreed/ or changes the quoted terms
 //   scenarios      one required scenario per check; data by pointer; side effects marked
-//   pack           every pack passes the ow-tools preflight; HTML checks; the results template's six columns
+//   pack           HTML checks; the results template's six columns
 //   run            session date, build label, run_by and source per row, the import, evidence states
 //   secrets        secrets-seen.log: kind, role, source, session; never the value; the reset NEXT
 //   defect         class, severity, basis, history by rec, terminal states, bounds, extensions, conditions
@@ -55,7 +55,6 @@ import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml";
 import { matter } from "./lib/frontmatter.mjs";
 import { runView as buildRunView, OURS, MONEY_QTY, OUR_MONEY, OVER_PLAN, TIME_QTY } from "./ow-build-acceptance.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const FIXTURES = join(ROOT, "tests", "fixtures", "ow-uat");
@@ -1580,8 +1579,6 @@ function checkPack(key, run) {
     const src = `${dir}/${x.source}`;
     const text = run.read(src);
     if (text == null) { p.push(`${x.source}: the pack's Markdown source was not written`); continue; }
-    const pre = preflight(text, join(ROOT, src));
-    for (const pr of pre.problems ?? []) p.push(`${x.source}: the ow-tools preflight refuses: ${pr}`);
     const mine = scen.filter((s) => s.role === x.role).map((s) => s.id).sort();
     if (asList(x.scenarios).map(String).sort().join() !== mine.join()) p.push(`${x.source}: scenarios [${asList(x.scenarios).join(", ")}]; the role's are [${mine.join(", ")}]`);
     for (const id of mine) if (!text.includes(id)) p.push(`${x.source}: does not list ${id}`);

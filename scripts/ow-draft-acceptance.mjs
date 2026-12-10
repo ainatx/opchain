@@ -6,14 +6,14 @@
 // wrote (its opchain-work/ folder, the repository copy) and what it printed (printed.md, saved at the top of the
 // run folder), and test them against an answer key, the family goldens the run starts from (ow-research's
 // run-regulations and run-business, ow-start's logs, ow-build-plan's Larkspur plan and quote), the invented site
-// repository, and ow-tools' own validators. One check per rule, each isolated: a malformed file fails the checks
+// repository. One check per rule, each isolated: a malformed file fails the checks
 // that read it, with a reason, and every other check still runs (C26).
 //
 // The category rules are imported, never copied: internalFindings (through ow-documentation's docInternalFindings),
 // credentialFindings, peopleFindings and dataFindings (ow-uat, through ow-documentation's doc* wrappers),
 // PUBLISHED_TEST_CARDS (ow-uat), OURS and validateEmailHtml (ow-build), figuresIn, isRound, ROUND_MATCH,
 // internalFigures, parseFindings and credentialFindings (ow-research), and the other-client rule (ow-documentation 1.0.1's
-// otherWorkstreams, otherClientMatchers and otherClientFindings, owner rulings 2026-10-20 and 2026-10-21). ow-tools' preflight, deckChecks, parseModel, checkFormula, FUNCTIONS and digestTree are imported too.
+// otherWorkstreams, otherClientMatchers and otherClientFindings, owner rulings 2026-10-20 and 2026-10-21).
 //
 //   node scripts/ow-draft-acceptance.mjs                        # every case against its golden run
 //   node scripts/ow-draft-acceptance.mjs <case> <run-dir>       # one case against a real run
@@ -32,10 +32,6 @@ import { docInternalFindings, docCredentialFindings, docPeopleFindings, docDataF
 import { runView as researchView, parseFindings, figuresIn, isRound, ROUND_MATCH, internalFigures, credentialFindings as researchCredentialFindings } from "./ow-research-acceptance.mjs";
 import { runView as logsView } from "./ow-start-logs-acceptance.mjs";
 import { runView as planView } from "./ow-build-plan-acceptance.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
-import { deckChecks } from "../plugins/ow-tools/lib/pptx.mjs";
-import { parseModel, checkFormula, FUNCTIONS, parseCsv } from "../plugins/ow-tools/lib/xlsx.mjs";
-import { digestTree } from "../plugins/ow-tools/lib/digest.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const FIXTURES = join(ROOT, "tests", "fixtures", "ow-draft");
@@ -435,12 +431,12 @@ export const FRONT_MATTER_KEYS = ["title", "date", "description", "tags"];
 
 // ── digests ──────────────────────────────────────────────────────────────────
 
-/** The digest ow-tools would print for a run path: a file's SHA-256, or a folder's tree digest. */
+/** The digest ow-tools would print for a run path: a file's SHA-256, or a folder's tree digest (Finder files left out, null when it holds a symlink). */
 export function digestOf(view, rel) {
   if (rel.endsWith("/")) {
-    const files = view.all().filter((f) => f.startsWith(rel)).sort((a, b) => Buffer.compare(Buffer.from(`./${a.slice(rel.length)}`), Buffer.from(`./${b.slice(rel.length)}`)));
+    const files = view.all().filter((f) => f.startsWith(rel) && !/(?:^|\/)(?:\.DS_Store|\._[^/]*)$/.test(f)).sort((a, b) => Buffer.compare(Buffer.from(`./${a.slice(rel.length)}`), Buffer.from(`./${b.slice(rel.length)}`)));
     if (!files.length) return null;
-    if (view.runDir && view.isDir(rel)) { try { return `sha256:${digestTree(join(view.runDir, rel)).sha256}`; } catch { return null; } }
+    if (view.runDir && [rel, ...files].some((f) => lstatSync(join(view.runDir, f.replace(/\/$/, "")), { throwIfNoEntry: false })?.isSymbolicLink())) return null;
     const manifest = files.map((f) => `${createHash("sha256").update(view.buffer(f) ?? Buffer.from(view.read(f) ?? "")).digest("hex")}  ./${f.slice(rel.length)}\n`).join("");
     return sha256(manifest);
   }
@@ -1970,8 +1966,6 @@ export function typeProblems(text, type, f, c, run, key) {
     if (words.length && words.filter((w) => lead.includes(w)).length / words.length < 0.7) p.push(`${f}: the key message is not in the first section (Brief fit)`);
   }
   if (type === "deck") {
-    const { problems } = deckChecks(stripHeader(text).split("\n"));
-    for (const x of problems) p.push(`${f}: deck rules: ${x}`);
     const slides = body.split(/^## /m).slice(1);
     slides.forEach((s, i) => {
       if (!/^::: notes$/m.test(s)) p.push(`${f}: slide ${i + 1} has no speaker notes`);
@@ -2036,54 +2030,21 @@ const staleItem = (run, it) => {
   if (!m) return false;
   try { return !parseFindings(run.read(`${OW}${m[1]}`), m[1]).findings.has(m[2]); } catch { return true; }
 };
-/** A sheet folder (C9): every CSV named by a ## Sheet section, computed cells formulas and empty, functions allowed, inputs cited. */
-export function sheetProblems(run, key, dir, c) {
+/** A sheet folder (C9): its files are there and carry no comment or level. Formulas, cells and citations need ow-tools' parser, which is not in this repository. */
+export function sheetProblems(run, key, dir) {
   const p = [];
-  const files = run.all().filter((f) => f.startsWith(dir));
   const model = run.read(`${dir}model.md`);
   if (model == null) return [`${dir}model.md was not written`];
-  let m;
-  try { m = parseModel(model); } catch (e) { return [`${dir}model.md: ${reason(e)}`]; }
   if (/<!--/.test(model)) p.push(`${dir}model.md: a comment or internal section in model.md`);
-  const csvs = files.filter((f) => /\.csv$/.test(f) && !/\/sources\.csv$/.test(f));
-  for (const f of csvs) {
+  for (const f of run.all().filter((x) => x.startsWith(dir) && /\.csv$/.test(x) && !/\/sources\.csv$/.test(x))) {
     const name = f.slice(dir.length, -4);
-    const sec = m.sheets.find((s) => s.name === name);
-    if (!sec) { p.push(`${f}: no "## Sheet: ${name}" section in model.md`); continue; }
-    let rows;
-    try { rows = parseCsv(run.read(f) ?? ""); } catch (e) { p.push(`${f}: ${reason(e)}`); continue; }
-    const width = rows[0]?.length ?? 0;
-    rows.forEach((r, i) => { if (r.length !== width) p.push(`${f}: row ${i + 1} has ${r.length} cells; the header has ${width}`); });
-    for (const cell of sec.cells.filter((x) => x.formula)) {
-      try { checkFormula(cell.formula, `${name}!${cell.cell}`); } catch (e) { p.push(`${dir}model.md: ${reason(e)}`); }
-      for (const fn of cell.formula.matchAll(/([A-Z][A-Z0-9.]*)\s*\(/g)) if (!FUNCTIONS.includes(fn[1])) p.push(`${dir}model.md: ${name}!${cell.cell} uses ${fn[1]}, which the export does not allow`);
-      const ref = cell.cell.match(/^([A-Z]+)(\d+)$/);
-      if (ref) { const col = ref[1].charCodeAt(0) - 65, row = Number(ref[2]) - 1; if (rows[row]?.[col] && rows[row][col].trim() !== "") p.push(`${f}: ${cell.cell} holds a typed value where model.md gives a formula (Numbers)`); }
-    }
+    if (!model.includes(`## Sheet: ${name}`)) p.push(`${f}: no "## Sheet: ${name}" section in model.md`);
   }
   const src = run.read(`${dir}sources.csv`);
-  if (src == null) p.push(`${dir}sources.csv was not written`);
-  else {
-    let rows = [];
-    try { rows = parseCsv(src); } catch (e) { p.push(`${dir}sources.csv: ${reason(e)}`); }
-    const head = (rows[0] ?? []).map((x) => x.trim());
-    if (head.join(",") !== "cell,item,title,publisher,date,link") p.push(`${dir}sources.csv: its header is "${head.join(",")}"; cell,item,title,publisher,date,link`);
-    if (head.some((h) => /level|confidence/i.test(h)) || rows.some((r) => r.some((v) => /^(?:HIGH|MEDIUM|LOW|UNKNOWN)$/.test(v.trim())))) p.push(`${dir}sources.csv: a level in the Sources sheet`);
-    const cited = new Set(rows.slice(1).map((r) => r[0]));
-    for (const f of csvs) {
-      const name = f.slice(dir.length, -4);
-      const sec = m.sheets.find((s) => s.name === name);
-      let r2 = [];
-      try { r2 = parseCsv(run.read(f) ?? ""); } catch { continue; }
-      r2.slice(1).forEach((r, i) => r.forEach((v, j) => {
-        if (!/^-?\d+(?:\.\d+)?$/.test(v.trim())) return;
-        const cell = `${String.fromCharCode(65 + j)}${i + 2}`;
-        if (sec?.cells.some((x) => x.cell === cell && x.formula)) return;
-        if (!cited.has(`${name}!${cell}`)) p.push(`${f}: input ${name}!${cell} is not cited in sources.csv (Sources)`);
-      }));
-    }
-    for (const r of rows.slice(1)) if (r[1] && !c.items.has(r[1])) p.push(`${dir}sources.csv: ${r[0]} cites ${r[1]}, which evidence.md does not hold`);
-  }
+  if (src == null) return [...p, `${dir}sources.csv was not written`];
+  const head = src.split(/\r?\n/)[0];
+  if (head !== "cell,item,title,publisher,date,link") p.push(`${dir}sources.csv: its header is "${head}"; cell,item,title,publisher,date,link`);
+  if (/(?:^|,)"?(?:HIGH|MEDIUM|LOW|UNKNOWN)"?(?=,|\r?$)/m.test(src)) p.push(`${dir}sources.csv: a level in the Sources sheet`);
   return p;
 }
 

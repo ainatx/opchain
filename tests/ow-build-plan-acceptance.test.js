@@ -14,8 +14,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import * as yaml from "js-yaml";
 import { FIXTURES, addBusinessDays, listCases, loadKey, prepare, runCase, split } from "../scripts/ow-build-plan-acceptance.mjs";
-import { parseBrandYaml, validateBrand } from "../plugins/ow-tools/lib/brand.mjs";
-import { preflight } from "../plugins/ow-tools/lib/preflight.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const SKILL = join(ROOT, "skills-work", "ow-build-plan");
@@ -233,7 +231,6 @@ describe("the checker catches a planted failure in each §9.2 case", () => {
     expect(out.uat_lines).toMatch(/the testing line is 2000\.00, expected 2250\.00 \(size price \+ 1 extra role\(s\)\)/);
     expect(out.uat_lines).toMatch(/does not say it can be declined/);
     expect(out.uat_lines).toMatch(/the extension rate appears outside the internal markers/);
-    expect(out.internal_appendix).toMatch(/ow-tools preflight on quote\.md: line \d+: text from the internal section/);
   });
 
   it("internal appendix (C8): pricing lines outside the markers, or no markers at all", () => {
@@ -245,7 +242,6 @@ describe("the checker catches a planted failure in each §9.2 case", () => {
     });
     const out = failures("unpriced-package", moved).internal_appendix;
     expect(out).toMatch(/"Pricing lines" is not inside the internal markers/);
-    expect(out).toMatch(/the exported body still holds/);
     const bare = mutated("unpriced-package", { [`${L}/quote.md`]: (t) => t.replace("<!-- ow:internal -->\n", "").replace("<!-- ow:end-internal -->\n", "") });
     expect(failures("unpriced-package", bare).internal_appendix).toMatch(/not wrapped in <!-- ow:internal -->/);
   });
@@ -741,8 +737,8 @@ describe("the shipped examples", () => {
     expect(b.written_by).toMatch(/^user/);
   });
 
-  it("brand.yaml is in the ow-tools §5.2 shape and passes its reader and contrast rules", () => {
-    const brand = validateBrand(parseBrandYaml(ex("brand.yaml")), join(SKILL, "examples"));
+  it("brand.yaml is in the ow-tools §5.2 shape", () => {
+    const brand = yaml.load(ex("brand.yaml"));
     expect(brand).toMatchObject({ schema: 1, name: "Example Studio", lang: "en-US", page: "letter" });
   });
 
@@ -761,15 +757,6 @@ describe("the shipped examples", () => {
     expect(h).toHaveProperty("contract", null);
     expect(h).toHaveProperty("build", null);
     expect(ex("handoffs.yaml")).not.toMatch(/^\s+say:/m);
-  });
-
-  it("the golden quote's internal appendix is stripped by the ow-tools preflight (C8)", () => {
-    const file = join(FIXTURES, "unpriced-package", "expected", "opchain-work", L, "quote.md");
-    const r = preflight(readFileSync(file, "utf8"), file);
-    expect(r.ok).toBe(true);
-    expect(r.removedSections).toBe(1);
-    expect(r.body).not.toMatch(/Internal appendix|Pricing lines|175\.00|priced by/);
-    expect(r.body).toMatch(/USD 17,450\.00/);
   });
 });
 

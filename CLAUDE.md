@@ -119,7 +119,7 @@ opchain/
 │   │                       # ow-build, ow-uat, ow-documentation, ow-handoff, ow-draft, ow-research, ow-care).
 │   │                       # Text-only, own protocol (ow-protocol.md), per-skill versions; one release tag
 │   │                       # (v<lockstep>) covers both catalogs (docs/governance/RELEASING.md §2a).
-│   │                       # Withheld until the 2.2 release: no ow- output (zips, docs, mirror, ow-tools) is
+│   │                       # Withheld until the 2.2 release: no ow- output (zips, docs, mirror) is
 │   │                       # built or mirrored unless OPCHAIN_SHIP_WORK=1 (RELEASING §2a).
 │   │                       # Ships through its OWN outputs (REL-01): public/opchain-work-skills.zip +
 │   │                       # public/work/<id>.zip (make-work-skills-zip.sh), public/docs/work (sync-work-docs.sh),
@@ -148,10 +148,7 @@ opchain/
 ├── plugins/                # Claude Code plugin source. plugins/opchain/ = hooks (commit
 │   │                       # gate, session state, next-skill pointer) + slash commands +
 │   │                       # a skills symlink into skills/. Ships via the public mirror.
-│   │                       # plugins/ow-tools/ = the ow- family's code add-on (transcription,
-│   │                       # PDF/Word export, calc, workstream hook) with its OWN marketplace
-│   │                       # manifest, never listed in .claude-plugin/marketplace.json
-│   │                       # (docs/plans/2026-10-09-ow-tools-design.md).
+│   │                       # ow-tools (the ow- code add-on) left this repo 2026-12-03; private copy: ainatx/ow-tools.
 ├── .claude-plugin/         # marketplace.json — makes this repo (and its public mirror)
 │   │                       # a Claude Code plugin marketplace.
 ├── mirror/                 # Source for the public skills mirror — see "Public skill

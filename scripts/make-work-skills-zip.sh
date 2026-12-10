@@ -3,10 +3,6 @@
 #   public/opchain-work-skills.zip       — combined bundle: every ow- skill's full
 #                                          directory tree, ow-protocol.md, README.md
 #   public/work/<id>.zip                 — per-skill bundle (full skill directory tree)
-#   public/work/ow-tools-security-manifest.sha256
-#                                        — the SHA-256 of plugins/ow-tools/SECURITY-MANIFEST.md,
-#                                          published here, apart from the mirror that carries
-#                                          the manifest itself (ow-tools posture SA-001)
 #
 # The ow- catalog is the oc- catalog's sibling with its own protocol and
 # per-skill versions (catalogs.json), so it gets its own zips: the public
@@ -25,7 +21,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SKILLS="${OPCHAIN_WORK_SKILLS_DIR:-$ROOT/skills-work}"
 PUBLIC="${OPCHAIN_PUBLIC_DIR:-$ROOT/public}"
-PLUGIN="$ROOT/plugins/ow-tools"
 
 [[ -d "$SKILLS" ]] || { echo "make-work-skills-zip: $SKILLS is not a directory" >&2; exit 1; }
 SKILLS="$(cd "$SKILLS" && pwd)"
@@ -66,7 +61,7 @@ PER_SKILL_DIR="$PUBLIC/work"
 
 mkdir -p "$PER_SKILL_DIR"
 rm -f "$COMBINED"
-rm -f "$PER_SKILL_DIR"/*.zip "$PER_SKILL_DIR"/*.sha256
+rm -f "$PER_SKILL_DIR"/*.zip
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -111,14 +106,3 @@ for dir in "$SKILLS"/*/; do
   )
   echo "Wrote $out"
 done
-
-# ── ow-tools manifest hash, out of band ──────────────────────────────
-# SECURITY-MANIFEST.md travels in the mirror tree it attests, so a reader
-# needs a second channel to compare it against. opchain.dev is built from
-# this repository and deployed by hand, never from the mirror, so the hash
-# served here is that channel. shasum -c format, one line.
-if [[ -f "$PLUGIN/SECURITY-MANIFEST.md" ]]; then
-  hash="$(shasum -a 256 "$PLUGIN/SECURITY-MANIFEST.md" | cut -d' ' -f1)"
-  printf '%s  SECURITY-MANIFEST.md\n' "$hash" > "$PER_SKILL_DIR/ow-tools-security-manifest.sha256"
-  echo "Wrote $PER_SKILL_DIR/ow-tools-security-manifest.sha256"
-fi
