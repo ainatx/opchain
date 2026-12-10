@@ -1,0 +1,20 @@
+{
+  "id": "oc-repo-ops-pr-readiness-v1-111b45f19563",
+  "contract_version": "1.0",
+  "type": "verification.verdict",
+  "created_at": "2026-11-30T20:56:58.351Z",
+  "verified_at": "2026-11-30T20:56:58.351Z",
+  "producer": {
+    "skill": "oc-repo-ops",
+    "run_id": "pr-readiness-v1-2026-11-30T20:56:58.351Z"
+  },
+  "candidate": {
+    "kind": "git_tree_projection",
+    "id": "sha256:111b45f1956319e24832fbda5aabd27dd6983b3c5d9cc6ff4dc42f79abab7e1b"
+  },
+  "payload": {
+    "verdict": "PASS",
+    "policy": "pr-readiness-v1",
+    "scope": "One new docs file under docs/runbooks; no generated files, catalogs, bundles or plugin copies touched; no orphaned or stale files"
+  }
+}
