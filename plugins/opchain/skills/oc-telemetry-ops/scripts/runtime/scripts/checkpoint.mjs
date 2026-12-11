@@ -1175,7 +1175,8 @@ const HANDOFF_USAGE = [
   "  policies the gates read: pr-docs-v1 (oc-docs-forge) · pr-readiness-v1 (oc-repo-ops) ·",
   "    pre-deploy-code-audit-v1 (oc-code-auditor) · pre-deploy-security-posture-v1 (oc-security-auditor)",
   "  pr-docs-v1 and pr-readiness-v1 go to .checkpoints/handoffs/<policy>/<branch>.json (one file per",
-  "    branch, so sibling PRs never conflict); the others into .checkpoints/<skill>.checkpoint.json",
+  "    branch, so sibling PRs never conflict); the others into .checkpoints/<skill>.checkpoint.json,",
+  "    one entry per policy per candidate (re-binding that policy replaces it; other policies stay)",
 ].join("\n");
 
 /** scripts/lib/release-evidence.mjs, first hit wins: the checkout's own copy (the
@@ -1352,9 +1353,12 @@ function cmdHandoff(skill, rest) {
   }
 
   // getCheckpointHandoff() refuses "multiple handoffs matched", so re-binding the same
-  // candidate replaces the earlier entry instead of stacking a second one.
+  // candidate under the same policy replaces the earlier entry instead of stacking a
+  // second one. Another policy's verdict for that candidate stays: one skill can owe two
+  // gates on one commit (oc-code-auditor's code-review-diff-v1 beside
+  // pre-deploy-code-audit-v1), and release-evidence selects the entry by policy.
   const prior = Array.isArray(data.handoffs) ? data.handoffs : [];
-  const kept = prior.filter((h) => !(h?.type === handoff.type && h?.candidate?.id === handoff.candidate.id));
+  const kept = prior.filter((h) => !(h?.type === handoff.type && h?.candidate?.id === handoff.candidate.id && h?.payload?.policy === handoff.payload.policy));
   const replaced = prior.length - kept.length;
   data.handoffs = [...kept, handoff];
   // Display/compat field oc-repo-ops verify and doctor read; the handoff is the contract.
@@ -1367,7 +1371,7 @@ function cmdHandoff(skill, rest) {
   } else {
     console.log(`✓ ${basename(path)}: handoff ${handoff.id}`);
     console.log(`  ${opts.verdict} under ${opts.policy}, bound to ${handoff.candidate.kind} ${handoff.candidate.id}`);
-    console.log(`  HEAD ${candidate.candidate}${replaced ? ` — replaced ${replaced} earlier handoff(s) bound to the same candidate` : ""}`);
+    console.log(`  HEAD ${candidate.candidate}${replaced ? ` — replaced ${replaced} earlier handoff(s) bound to the same candidate under ${opts.policy}` : ""}`);
   }
   return 0;
 }

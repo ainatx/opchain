@@ -112,11 +112,22 @@ function verdictResult(spec, candidateIdentity, select, { source = "", missing =
   }
 }
 
+// One skill's checkpoint can hold verdicts under two policies for one candidate
+// (oc-code-auditor binds code-review-diff-v1 beside pre-deploy-code-audit-v1), so the
+// read selects the required policy's entry and fetches it by id, through the same
+// fail-closed reader. Zero or several entries under this policy fall through to the
+// unfiltered read, which fails exactly as before: two verdicts within one policy are
+// still ambiguous, never latest-wins.
 function checkpointResult(checkpoint, spec, candidateIdentity, options) {
-  return verdictResult(spec, candidateIdentity, () => getCheckpointHandoff(checkpoint, {
-    type: HANDOFF_TYPES.VERIFICATION_VERDICT,
-    artifactId: candidateIdentity.id,
-  }), options);
+  const query = { type: HANDOFF_TYPES.VERIFICATION_VERDICT, artifactId: candidateIdentity.id };
+  return verdictResult(spec, candidateIdentity, () => {
+    const handoffs = Array.isArray(checkpoint?.handoffs) ? checkpoint.handoffs : [];
+    const forPolicy = handoffs.filter((h) => h?.type === query.type
+      && (h.artifact?.id === query.artifactId || h.candidate?.id === query.artifactId)
+      && h.payload?.policy === spec.policy);
+    const selected = forPolicy.length === 1 && typeof forPolicy[0].id === "string" ? { ...query, id: forPolicy[0].id } : query;
+    return getCheckpointHandoff(checkpoint, selected);
+  }, options);
 }
 
 function storeResult(entry, spec, candidateIdentity) {

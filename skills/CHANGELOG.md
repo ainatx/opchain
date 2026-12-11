@@ -11,6 +11,20 @@ contract another skill depends on → called out as **BREAKING**. The on-disk
 checkpoint `protocol_version` is tracked separately (see
 `oc-checkpoint-protocol/SKILL.md`).
 
+## [Unreleased]
+
+### Fixed
+
+- **One skill can hold two policies' verdicts for one commit.** `checkpoint
+  handoff` dropped every earlier `verification.verdict` bound to the same
+  candidate whatever its policy, and `release-evidence` refused a checkpoint
+  holding two verdicts for one candidate. So oc-code-auditor's
+  `code-review-diff-v1` displaced a passing `pre-deploy-code-audit-v1` on the
+  same commit and the deploy gate failed. The binder now replaces only the entry
+  with the same candidate and policy, and the reader selects the required
+  policy's entry by id. Two entries under one policy for one candidate still fail
+  as ambiguous; check ids and the handoff contract are unchanged.
+
 ## [2.1.2] — 2026-11-30 — "Hooks that read Grok Build"
 
 Two fixes and no new capability: the plugin's hooks read the hook input that

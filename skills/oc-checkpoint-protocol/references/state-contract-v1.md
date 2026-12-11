@@ -102,7 +102,12 @@ advertises the layout (`release-evidence --print-candidate --json` →
 appends to the checkpoint as before. `release-evidence --stage pr` reads the store
 first (the later `verified_at` decides two files bound to one candidate) and then
 the checkpoint's `handoffs`. The release pull request prunes the store with
-`checkpoint prune-handoffs`. Deploy-stage verdicts stay in the checkpoint.
+`checkpoint prune-handoffs`. Deploy-stage verdicts stay in the checkpoint, one
+entry per policy per candidate: `checkpoint handoff` replaces only the entry with
+the same candidate and policy, so one skill can hold two policies' verdicts for one
+commit (oc-code-auditor's `code-review-diff-v1` beside `pre-deploy-code-audit-v1`).
+`release-evidence` selects the required policy's entry by id; two entries under
+one policy for one candidate still fail as ambiguous.
 
 ## Atomic store API
 

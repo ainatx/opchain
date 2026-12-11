@@ -412,3 +412,55 @@ describe("handoff store", () => {
     }
   });
 });
+
+// A skill's checkpoint holds one verdict per policy per candidate, so one skill can
+// owe two gates on one commit: oc-code-auditor binds code-review-diff-v1 beside
+// pre-deploy-code-audit-v1. The reader selects the required policy's entry.
+describe("checkpoint verdicts keyed by policy", () => {
+  const identity = { kind: "git_tree_projection", id: `sha256:${"e".repeat(64)}` };
+  const verdict = (policy, { verdict: value = "PASS", id = `oc-code-auditor-${policy}-fixture` } = {}) => ({
+    id,
+    contract_version: "1.0",
+    type: "verification.verdict",
+    created_at: "2026-11-30T12:00:00.000Z",
+    verified_at: "2026-11-30T12:00:00.000Z",
+    producer: { skill: "oc-code-auditor", run_id: "fixture" },
+    candidate: identity,
+    payload: { verdict: value, policy, scope: "fixture" },
+  });
+  const auditor = (...handoffs) => ({
+    protocol_version: "1.1", skill: "oc-code-auditor", project: "t", project_dir: "/t",
+    created_at: "2026-11-30T11:00:00Z", updated_at: "2026-11-30T11:00:00Z",
+    phase: "verify", step: "x", status: "complete", progress_summary: "fixture",
+    handoffs,
+  });
+  const deploy = (checkpoint) => evaluateReleaseEvidence({
+    stage: "deploy", candidate, candidateIdentity: identity, tree, repositoryId: "fixture", receipt: null, checkpoints: { "oc-code-auditor": checkpoint },
+  }).checks.find((entry) => entry.id === "oc-code-auditor");
+
+  it("passes the deploy audit when a diff review for the same candidate sits beside it", () => {
+    const report = deploy(auditor(verdict("code-review-diff-v1", { verdict: "FAIL" }), verdict("pre-deploy-code-audit-v1")));
+    expect(report).toEqual({ id: "oc-code-auditor", status: "PASS", detail: `pre-deploy-code-audit-v1 covers ${identity.id}` });
+  });
+
+  it("never lets another policy's PASS stand in for the required one", () => {
+    const failed = deploy(auditor(verdict("code-review-diff-v1"), verdict("pre-deploy-code-audit-v1", { verdict: "FAIL" })));
+    expect(failed).toMatchObject({ status: "FAIL", detail: expect.stringContaining("verdict is FAIL") });
+    const absent = deploy(auditor(verdict("code-review-diff-v1")));
+    expect(absent).toMatchObject({ status: "FAIL", detail: expect.stringContaining("policy must be pre-deploy-code-audit-v1") });
+  });
+
+  it("still fails closed on two verdicts under one policy for one candidate", () => {
+    const ambiguous = deploy(auditor(
+      verdict("pre-deploy-code-audit-v1"),
+      verdict("pre-deploy-code-audit-v1", { verdict: "FAIL", id: "oc-code-auditor-pre-deploy-code-audit-v1-second" }),
+      verdict("code-review-diff-v1"),
+    ));
+    expect(ambiguous).toMatchObject({ status: "FAIL", detail: expect.stringContaining("multiple verification.verdict handoffs matched") });
+  });
+
+  it("still validates the whole checkpoint before trusting the selected entry", () => {
+    const duplicateIds = deploy(auditor(verdict("pre-deploy-code-audit-v1", { id: "same" }), verdict("code-review-diff-v1", { id: "same" })));
+    expect(duplicateIds).toMatchObject({ status: "FAIL", detail: expect.stringContaining("checkpoint envelope is invalid") });
+  });
+});

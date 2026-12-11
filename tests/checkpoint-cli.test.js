@@ -566,6 +566,33 @@ describe("handoff", () => {
     expect(result.checks.find((c) => c.id === "oc-code-auditor")).toMatchObject({ status: "FAIL", detail: expect.stringContaining("verdict is FAIL") });
   });
 
+  // One skill can owe two gates on one commit. The binder used to drop every earlier
+  // verdict for the candidate whatever its policy, so code-auditor's diff review
+  // displaced its passing pre-deploy audit and the deploy gate failed.
+  it("two policies on one candidate both survive, and re-binding one replaces only that one", () => {
+    const root = repo();
+    write(root, "oc-code-auditor.checkpoint.json", cp("oc-code-auditor"));
+    expect(run(root, "handoff", "oc-code-auditor", "--policy=pre-deploy-code-audit-v1", "--verdict=PASS", "--scope=audit").code).toBe(0);
+    const diff = run(root, "handoff", "oc-code-auditor", "--policy=code-review-diff-v1", "--verdict=FAIL", "--scope=diff review");
+    expect(diff.code).toBe(0);
+    expect(diff.out).not.toContain("replaced");
+    const cand = candidateOf(root);
+    const deploy = (data) => evaluateReleaseEvidence({ stage: "deploy", candidate: cand.candidate, candidateIdentity: cand.candidate_identity, tree: cand.tree, repositoryId: "fixture", receipt: null, checkpoints: { "oc-code-auditor": data } })
+      .checks.find((c) => c.id === "oc-code-auditor");
+
+    const both = readCp(root, "oc-code-auditor");
+    expect(both.handoffs.map((h) => h.payload.policy)).toEqual(["pre-deploy-code-audit-v1", "code-review-diff-v1"]);
+    expect(validate(join(root, ".checkpoints", "oc-code-auditor.checkpoint.json"), both).errors).toEqual([]);
+    expect(deploy(both)).toMatchObject({ status: "PASS", detail: `pre-deploy-code-audit-v1 covers ${cand.candidate_identity.id}` });
+
+    const rebound = run(root, "handoff", "oc-code-auditor", "--policy=pre-deploy-code-audit-v1", "--verdict=FAIL", "--scope=audit again");
+    expect(rebound.code).toBe(0);
+    expect(rebound.out).toContain("replaced 1 earlier handoff(s) bound to the same candidate under pre-deploy-code-audit-v1");
+    const after = readCp(root, "oc-code-auditor");
+    expect(after.handoffs.map((h) => [h.payload.policy, h.payload.verdict])).toEqual([["code-review-diff-v1", "FAIL"], ["pre-deploy-code-audit-v1", "FAIL"]]);
+    expect(deploy(after)).toMatchObject({ status: "FAIL", detail: expect.stringContaining("verdict is FAIL") });
+  });
+
   it("accepts the policy positionally, as release-evidence's FAIL detail spells it", () => {
     const root = repo();
     write(root, "oc-repo-ops.checkpoint.json", cp("oc-repo-ops"));
